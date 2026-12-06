@@ -60,9 +60,16 @@ begin
     'there is no retention schedule: one open-ended sentence covers every category';
 
   -- 6 · The date was moved. A policy whose content changed under an old date tells a reader it did not.
+  --
+  --     THIS USED TO READ `>= current_date - 1`, which was true on the day it was written and false every day
+  --     after it: the assertion measured the calendar, not the policy, and went red on 2026-10-27 for a page
+  --     nobody had touched. The invariant it was reaching for is a comparison between two rows — the date the
+  --     page prints must not be older than the last time the sections themselves were written — and that one
+  --     stays true until somebody actually edits the policy and forgets the date, which is the whole point.
   assert (select (s.value #>> '{}')::date from public.settings s where s.key = 'legal.privacy_updated_at')
-         >= current_date - 1,
-    'the policy changed but still carries its old date';
+         >= (select (s.updated_at at time zone 'Africa/Tunis')::date from public.settings s
+             where s.key = 'legal.privacy_sections'),
+    'the privacy sections were edited after the date the page shows; move legal.privacy_updated_at too';
 
   raise notice 'privacy: an address that works, nine sections in five languages, and the land, the visits and the assistant all named';
 end $$;
