@@ -295,14 +295,17 @@ begin
      and v->'installments' = 'null'::jsonb,
     'the only class is implied: 25 × 500 د = 12,500 د on 875 m², got ' || v::text;
 
-  -- 20% of 12,500 د = 2,500 د down; the 10,000 د left at +18% = 11,800 د, so 14,300 د in all = 59 × 197 د + 177 د
+  -- 0163: the 20% is a share of the TOTAL ON INSTALMENTS, not of the 12,500 د cash. With +18% on what is
+  -- financed, total = 12,500 × 1.18 / (1 + 0.2 × 0.18) = 14,238 د, of which 20% = 2,848 د is the down payment
+  -- and 11,390 د is left = 59 × 190 د + 180 د. Until 2026-12-06 this file still asserted the old rule's
+  -- 2,500 د / 14,300 د and had been red since 0163 shipped.
   v := public.public_project_quote(pg_temp.pq_id('po'), null, 25, 'installments', pg_temp.pq_id('dpp_20'), pg_temp.pq_id('dur_60'));
   assert v#>>'{installments,status}' = 'ok'
-     and (v#>>'{installments,down_payment_millimes}')::bigint = 2500000
-     and (v#>>'{installments,total_financed_millimes}')::bigint = 14300000
-     and (v#>>'{installments,monthly_millimes}')::bigint = 197000
+     and (v#>>'{installments,down_payment_millimes}')::bigint = 2848000
+     and (v#>>'{installments,total_financed_millimes}')::bigint = 14238000
+     and (v#>>'{installments,monthly_millimes}')::bigint = 190000
      and (v#>>'{installments,installments_count}')::integer = 60
-     and (v#>>'{installments,last_installment_millimes}')::bigint = 177000,
+     and (v#>>'{installments,last_installment_millimes}')::bigint = 180000,
     'the global markup applies to a project without its own, got ' || (v->'installments')::text;
 
   v := public.public_project_quote(pg_temp.pq_id('pt'), null, 20, 'cash');
@@ -318,11 +321,13 @@ begin
      and (v->>'total_price_millimes')::bigint = 18760000 and v#>>'{installments,status}' = 'invalid_choice',
     'the project land price applies and 10% is not one of its percentages, got ' || v::text;
 
-  -- 20% of 18,760 د = 3,752 د; the project''s +20% applies to the 15,008 د left = 18,010 د, so 21,762 د in all
+  -- 0163 again, with the offer''s own +20% in place of the global +18%: total = 18,760 × 1.20 / (1 + 0.2 × 0.20)
+  -- = 21,646 د, of which 20% = 4,330 د is the down payment. The point of the assertion is unchanged — the
+  -- offer''s markup replaces the global one — and it is the markup that moves both figures.
   v := public.public_project_quote(pg_temp.pq_id('pt'), pg_temp.pq_id('c7x5'), 20, 'installments', pg_temp.pq_id('dpp_20'), pg_temp.pq_id('dur_60'));
   assert v#>>'{installments,status}' = 'ok'
-     and (v#>>'{installments,down_payment_millimes}')::bigint = 3752000
-     and (v#>>'{installments,total_financed_millimes}')::bigint = 21762000,
+     and (v#>>'{installments,down_payment_millimes}')::bigint = 4330000
+     and (v#>>'{installments,total_financed_millimes}')::bigint = 21646000,
     'the project markup replaces the global one, got ' || (v->'installments')::text;
 
   select array_agg(distinct k) into v_extra from unnest(pg_temp.pq_keys(v)) k where k <> all (v_allowed);

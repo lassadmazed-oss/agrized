@@ -171,8 +171,11 @@ begin
   assert v_req.price_per_tree_millimes = 500000 and v_req.total_price_millimes = 10000000,
     '500 د per tree and 10,000 د for 20 trees, got ' || coalesce(v_req.price_per_tree_millimes::text, 'null')
     || ' / ' || coalesce(v_req.total_price_millimes::text, 'null');
-  assert v_req.down_payment_amount_millimes = 1000000 and v_req.total_financed_millimes = 11620000 and v_req.monthly_millimes = 177000,
-    '10% down and 18% on the 9,000 د left over 60 months: 1,000 د down, 11,620 د in all and 177 د a month, got '
+  -- 0163/0181: the 10% is a share of the total on instalments. 10,000 د cash at +18% over 60 months gives
+  -- 11,592 د in all, 1,160 د of it down. The old rule's 1,000 د / 11,620 د is what 0164 put back into the
+  -- intake by accident, and what the assertion below — the demand against the calculator — caught.
+  assert v_req.down_payment_amount_millimes = 1160000 and v_req.total_financed_millimes = 11592000 and v_req.monthly_millimes = 174000,
+    '10% of the instalment total and 18% on what is financed over 60 months: 1,160 د down, 11,592 د in all and 174 د a month, got '
     || coalesce(v_req.down_payment_amount_millimes::text, 'null') || ' / '
     || coalesce(v_req.total_financed_millimes::text, 'null') || ' / ' || coalesce(v_req.monthly_millimes::text, 'null');
   assert (v_req.down_payment_amount_millimes, v_req.total_financed_millimes, v_req.monthly_millimes)
@@ -189,7 +192,7 @@ begin
 
   -- A later price change never touches the demand (LEAD-02)
   update public.tree_pricing_rules set land_price_per_m2_millimes = 20000 where project_id is null;
-  assert (select r.price_per_tree_millimes = 500000 and r.down_payment_amount_millimes = 1000000
+  assert (select r.price_per_tree_millimes = 500000 and r.down_payment_amount_millimes = 1160000
           from public.interest_requests r where r.id = v_req.id),
     'the price snapshot survives a rule change';
   update public.tree_pricing_rules set land_price_per_m2_millimes = 10000 where project_id is null;
@@ -251,7 +254,7 @@ begin
   select * into v_req from public.interest_requests r where r.request_no = v_res->>'request_no';
   assert v_req.project_type_unsure and v_req.project_type_ids = '{}' and v_req.scenario_ids = '{}',
     'a demand without an offer type is recorded as unsure, got ' || row_to_json(v_req)::text;
-  assert v_req.down_payment_amount_millimes = 1000000, 'it is still priced like any calculator demand';
+  assert v_req.down_payment_amount_millimes = 1160000, 'it is still priced like any calculator demand';
 
   -- With no active percentage, installments need none (the Back Office emptied the list)
   select array_agg(o.id) into v_ids from public.option_items o where o.list_key = 'down_payment_percent' and o.is_active;
@@ -324,8 +327,8 @@ begin
   assert v_row.spacing_class_id = v_class::uuid and v_row.spacing_label_ar is not null
      and v_row.area_per_tree_m2 = 35 and v_row.total_area_m2 = 700 and v_row.payment_mode = 'installments'
      and v_row.total_price_millimes = 10000000 and v_row.down_payment_percent = 10
-     and v_row.down_payment_amount_millimes = 1000000
-     and v_row.total_financed_millimes = 11620000 and v_row.monthly_millimes = 177000,
+     and v_row.down_payment_amount_millimes = 1160000
+     and v_row.total_financed_millimes = 11592000 and v_row.monthly_millimes = 174000,
     'the search returns the tree pricing snapshot, got ' || row_to_json(v_row)::text;
 
   select count(*) into v_n from public.crm_search_requests(jsonb_build_object('q', v_phone1, 'down_payment_percent', 20), 500)
