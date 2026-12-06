@@ -360,7 +360,9 @@ declare
     'offer', 'ضيعة الدهماني (تجريبي)', 'meeting_point', 'مدخل الضيعة الرئيسي', 'slot', '13:00-17:00',
     'date', '30/09', 'time', '13:00', 'place', 'مدخل الضيعة الرئيسي', 'due_on', '30/09/2026',
     'signed_on', '2026-09-30', 'amount', '12 500 TND', 'trees', '1200', 'seq', '3', 'count', '12', 'missed', '2',
-    'code', '000000', 'minutes', '10');
+    'code', '000000', 'minutes', '10',
+    -- 0183: the news title, cut to the cap the publisher applies (see 049).
+    'title', repeat('م', app.setting_int('sms.news_title_max_chars', 25)));
   r record;
   v_body text;
 begin

@@ -33,7 +33,11 @@ declare
     'trees',         '1200',
     'seq',           '3',
     'count',         '12',
-    'missed',        '2');
+    'missed',        '2',
+    -- 0183. tree_news.sms is the first template whose variable is free text a human types, so the worst
+    -- case is not a figure from the database but the cap the publisher cuts the title to. Read from the
+    -- setting on purpose: raising it past what the bodies can afford fails HERE, not on the invoice.
+    'title',         repeat('م', app.setting_int('sms.news_title_max_chars', 25)));
   r      record;
   v_body text;
 begin
