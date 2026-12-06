@@ -31,8 +31,28 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    orientation: "portrait",
-    background_color: "#fffffa",
+    /*
+     * NO `orientation`, AND THAT IS THE WHOLE FIX for «في التابلت يخرج كيما التيليفون وفمّا زوز جوانب كحل»
+     * (owner, 2026-12-06).
+     *
+     * `orientation: "portrait"` was never a preference — it was a lock. Chrome bakes the value into the
+     * installed app (a WebAPK) as `android:screenOrientation`, so Android was being told this app cannot be
+     * shown sideways. Hold a tablet in landscape and the system obeys the only way it can: it pins the window
+     * to a portrait shape in the middle, paints the two sides black, and — because a fixed-orientation window
+     * cannot be resized — scales that surface up to fill the height. The scaling IS the «zoom»: the layout was
+     * never bigger, it was a phone-sized picture stretched over a tablet screen.
+     *
+     * ABSENT IS BETTER THAN `"any"`, which maps to a sensor orientation and would spin the app for somebody
+     * who has deliberately locked their screen. Left out, the installed app does what the site does in a
+     * browser tab: follows the device and respects the rotation lock.
+     *
+     * The site needs no help filling the extra width — it is already responsive (the bottom tab bar is
+     * `md:hidden`, the header's full nav arrives at `lg`), so a real tablet window lands on the wide layout
+     * by itself.
+     */
+    // The cream the page actually is, so the splash does not flash a near-white and then settle on something
+    // else half a second later (`--color-paper`, globals.css).
+    background_color: "#f7f5ee",
     theme_color: "#1f4a2c",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

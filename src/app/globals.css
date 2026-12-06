@@ -1171,30 +1171,35 @@ body {
 }
 
 /*
- * No double-tap zoom on anything you tap (owner, 2026-09-22: «remove the auto zoom when typing or the
- * double click»).
+ * No double-tap zoom anywhere (owner, 2026-09-22: «remove the auto zoom when typing or the double
+ * click»; 2026-12-06: «remove the zoom in the tablet or mobile it so bad»).
  *
  * TWO DIFFERENT ZOOMS, TWO DIFFERENT CAUSES.
  *
  *  · Double-tap. A mobile browser waits after a tap to see whether a second one is coming, and zooms if it
- *    is. `touch-action: manipulation` tells it this element is never a zoom target, which removes both the
- *    zoom and the wait — taps feel immediate as a side effect.
+ *    is. `touch-action: manipulation` says this is never a zoom target, which removes both the zoom and the
+ *    wait — taps feel immediate as a side effect.
  *  · Typing. iOS Safari zooms when a focused field's text is under 16px. Every public field is `.field`,
  *    which is 1rem for exactly this reason (see the note there), so the cause is already handled — this
  *    rule makes it explicit for the few inputs that carry their own type size.
  *
- * WHAT IS DELIBERATELY NOT DONE: `maximum-scale=1, user-scalable=no` on the viewport. It would kill both
- * zooms in one line and also take pinch-zoom away from everyone, including a reader who needs it to read
- * this site at all. That is a WCAG 1.4.4 failure, and the two rules below fix the actual complaint without
- * it. Pinch-to-zoom keeps working.
+ * ON THE ROOT, NOT ON A LIST OF TAPPABLE THINGS. It used to name `a, button, label, summary, select` and the
+ * two roles, which covered every element worth tapping and therefore missed every element that is not: a
+ * heading, a paragraph, a photograph, the empty half of a card. Double-tap those and the page still jumped,
+ * which is the complaint above — and on a tablet, where a thumb lands on open space far more often than on a
+ * 44px button, it was most of the screen. The browser decides a double-tap zoom from the element actually
+ * under the finger, so the only selector that answers for the whole page is the page. Both elements and not
+ * just `html`: the browser takes the intersection of every ancestor up to the viewport, and `body` is the one
+ * ancestor that is certainly in that chain for everything drawn on the page.
+ *
+ * PINCH-TO-ZOOM IS UNTOUCHED, and that is the point of this value: `manipulation` means pan-x, pan-y and
+ * pinch-zoom are all still allowed, so a reader who needs to magnify the site still can, and a map or a
+ * gallery that asks for `touch-action: none` on itself still gets it. What is deliberately NOT done is
+ * `maximum-scale=1, user-scalable=no` on the viewport, which would kill double-tap in one line by taking
+ * zoom away from everybody — a WCAG 1.4.4 failure, for a complaint that does not need it.
  */
-a,
-button,
-label,
-summary,
-select,
-[role="button"],
-[role="tab"] {
+html,
+body {
   touch-action: manipulation;
 }
 
