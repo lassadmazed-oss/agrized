@@ -6,6 +6,7 @@ import { ActionForm } from "@/components/admin/action-form";
 import { Wordmark } from "@/components/brand/wordmark";
 
 import { listSuperAdminEmails, setSuperAdminPassword, setupAllowed } from "./actions";
+import { PasswordField } from "@/components/site/password-field";
 
 export const metadata: Metadata = {
   title: "ضبط كلمة السر",
@@ -66,15 +67,14 @@ export default async function SetupPage({ searchParams }: PageProps<"/admin/setu
                 <label htmlFor="password" className="label">
                   كلمة السر الجديدة
                 </label>
-                <input
+                <PasswordField
                   id="password"
                   name="password"
-                  type="password"
                   required
                   minLength={8}
                   autoComplete="new-password"
-                  dir="ltr"
-                  className="field text-left"
+                  showLabel="أظهر كلمة السر"
+                  hideLabel="أخفِ كلمة السر"
                 />
                 <p className="hint mt-1.5">8 أحرف على الأقل. هذا الحساب يرى معطيات الحرفاء كلها، فاختر كلمة قوية.</p>
               </div>
@@ -83,15 +83,14 @@ export default async function SetupPage({ searchParams }: PageProps<"/admin/setu
                 <label htmlFor="confirm" className="label">
                   تأكيد كلمة السر
                 </label>
-                <input
+                <PasswordField
                   id="confirm"
                   name="confirm"
-                  type="password"
                   required
                   minLength={8}
                   autoComplete="new-password"
-                  dir="ltr"
-                  className="field text-left"
+                  showLabel="أظهر كلمة السر"
+                  hideLabel="أخفِ كلمة السر"
                 />
               </div>
             </ActionForm>

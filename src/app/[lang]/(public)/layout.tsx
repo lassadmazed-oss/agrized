@@ -1,7 +1,7 @@
 import { AssistantBubble } from "@/components/site/assistant/assistant-bubble";
 import { TabBar, type Tab } from "@/components/site/mobile/tab-bar";
 import { noticeBellCopy } from "@/components/site/notices/copy";
-import { NoticeBell, NoticeCard } from "@/components/site/notices/notice-bell";
+import { NoticeBell } from "@/components/site/notices/notice-bell";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { SourceCapture } from "@/components/site/source-capture";
@@ -62,9 +62,10 @@ export default async function PublicLayout({ children }: LayoutProps<"/[lang]">)
         credits={mediaCredits(config)}
       />
       <TabBar tabs={tabs} label={t(config, "ui.shell.tabbar_aria")} />
-      {/* 0174 «إشعارات الموقع»: the phone's bell (only while something waits) and, once a visit, the card. */}
+      {/* 0174 «إشعارات الموقع»: the phone's bell, only while something waits. NOTHING POPS UP any more
+          (owner, 2026-12-11, of the card that used to arrive once a visit: «remove any of these popups, we
+          have only notification to do this») — a notice waits in the bell, with its count, until it is opened. */}
       <NoticeBell copy={noticeBellCopy(config)} placement="floating" />
-      <NoticeCard copy={noticeBellCopy(config)} />
       {/* The assistant rides above every public page; its flag is the only thing that removes it. */}
       {assistantEnabled(config) ? <AssistantBubble copy={assistantCopy(config)} /> : null}
     </div>

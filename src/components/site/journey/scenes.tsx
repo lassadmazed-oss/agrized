@@ -21,6 +21,7 @@
  */
 
 import type { ReactNode } from "react";
+import { Icon } from "@/components/site/icon";
 
 /* ── the small parts every scene is built from ─────────────────────────────────────────────────────────── */
 
@@ -63,11 +64,7 @@ function Button({ tone = "primary" }: { tone?: "primary" | "quiet" }) {
 }
 
 function Tick({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
-      <path d="m5 13 4.5 4.5L19 7" />
-    </svg>
-  );
+  return <Icon name="check" className={className} />;
 }
 
 /** A piece of ground with rows of olives on it — the picture the whole product is about. */
@@ -387,19 +384,11 @@ function SceneOil({ title }: SceneProps) {
 /* ── glyphs ────────────────────────────────────────────────────────────────────────────────────────────── */
 
 function Pin({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
-      <path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />
-    </svg>
-  );
+  return <Icon name="pin" className={className} />;
 }
 
 function Drop({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
-      <path d="M12 2.5S5 11 5 15a7 7 0 0 0 14 0c0-4-7-12.5-7-12.5Z" />
-    </svg>
-  );
+  return <Icon name="drop" className={className} />;
 }
 
 function Bottle({ className }: { className?: string }) {

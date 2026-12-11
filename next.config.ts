@@ -78,8 +78,23 @@ const nextConfig: NextConfig = {
     remotePatterns: supabaseHost
       ? [{ protocol: "https" as const, hostname: supabaseHost, pathname: "/storage/v1/object/public/**" }]
       : [],
+    // AVIF first (owner, 2026-12-11: «super fast»): the offers' photographs are the heaviest thing a visitor
+    // downloads after the first screen, and AVIF is about a fifth lighter than WebP at the same look. The
+    // format is negotiated from the request's Accept header, so a browser that cannot read AVIF is still sent
+    // WebP — nothing is ever shown that cannot be decoded.
+    formats: ["image/avif", "image/webp"],
+    // 31 days instead of the default 4 hours. A photograph uploaded to storage is stored under a name with
+    // its upload time in it (…/1791216139937.jpg) and is never overwritten, so a resized copy of it cannot go
+    // stale; re-encoding the same picture six times a day only made the first visitor after each expiry wait.
+    minimumCacheTTL: 2678400,
   },
   experimental: {
+    // A screen the visitor has just left is shown again at once if they come back to it within half a minute
+    // (home → offers → home → offers on the tab bar), instead of asking the server for it every time. The
+    // default is 0 for pages rendered on request. Half a minute is short enough that what it shows — an
+    // offer's availability — is as fresh as the home page's own (which is rebuilt every minute), and a form
+    // that changes something clears this cache when it answers.
+    staleTimes: { dynamic: 30, static: 300 },
     // Pictures for the site's photo slots are posted to a Server Action (default limit is 1 MB).
     serverActions: { bodySizeLimit: "6mb" },
     // Two root layouts since the site moved under `[lang]` (0109): an address neither claims is drawn by
@@ -87,7 +102,22 @@ const nextConfig: NextConfig = {
     globalNotFound: true,
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // THE SITE'S OWN PICTURES ARE KEPT BY THE BROWSER (owner, 2026-12-11: «super fast»). Files in /public
+      // are served with `max-age=0, must-revalidate` by default: a returning visitor's phone asked the server
+      // about every one of the seventy pictures of the home page again, on every visit, before drawing any
+      // of them. Now a picture is reused without asking for a day, and for a week after that it is drawn at
+      // once from the copy the phone has while a fresh one is fetched behind it.
+      //
+      // A DAY AND NOT A YEAR, because these files are not named after their content: a picture that is
+      // redrawn keeps its name, and a returning visitor must not be shown last month's. The folders are
+      // listed by name so that nothing else in /public (sw.js, offline.html, the manifest) is touched.
+      {
+        source: "/:folder(hero|grove|landing|icons|icons3d|texture|brand|auth|abroad|offers|tabs)/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      },
+    ];
   },
 };
 

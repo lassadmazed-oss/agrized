@@ -1,0 +1,70 @@
+/*
+ * THE PAPER THE LANDING PAGE IS PRINTED ON.
+ *
+ * The first sheet (owner, 2026-12-11: «add a lot of texture in the whole landing page») lay OVER the page:
+ * grain and paper hairs on every photograph, on the phone's glass, on every card. His verdict the same day:
+ * «the texture look so good but on everything feel too much — remove it from some place, change a different
+ * texture, something cool, and reduce its opacity».
+ *
+ * So the texture is now the PAPER and nothing else:
+ *   · it is a background of the page's shell, under every section — a photograph, a card, a green band or
+ *     the phone is drawn on top of it and carries none of it;
+ *   · it is a different texture: survey contour lines in olive ink — the map of a piece of land — that fade
+ *     in and out across the sheet, and a grain a quarter the strength of the old one; no hairs;
+ *   · both tiles carry their FINAL alpha (a background cannot be dimmed), and both are seamless.
+ *
+ * WHY THE SHELL, and not <main>: the footer's card floats on the same paper, and contour lines that stopped
+ * at <main>'s edge and started again from another origin under the footer drew a seam across the page. The
+ * public layout wraps header, <main> and footer in one box; that box takes the background, only while the
+ * marker below is mounted — so only on the landing page.
+ *
+ * WHY A BACKGROUND, and not a layer with `z-index: -1`: a negative layer is painted under <body>'s own
+ * paper colour unless <main> becomes a stacking context, and a stacking context there would trap every
+ * dialog a section opens underneath the header and the tab bar.
+ *
+ * It scrolls with the page, as before: a texture fixed to the window is dust on the visitor's screen.
+ */
+.sheet {
+  display: none;
+}
+
+/* How the two tiles are laid — always. Which tiles, and when, is the rule after it. */
+:has(> main > .sheet) {
+  background-size:
+    176px 176px,
+    1200px 1200px;
+  background-position:
+    0 0,
+    50% 0;
+  background-repeat: repeat;
+}
+
+@media (width < 48rem) {
+  /* A phone shows a third of the tile's width: drawn a little smaller, so a screen holds a whole hill. */
+  :has(> main > .sheet) {
+    background-size:
+      176px 176px,
+      880px 880px;
+  }
+}
+
+/* The paper waits for the pictures a visitor came to see: its two tiles are fetched once the page has
+   sorted out what may load (`#agz-bg-go`, lazy-backgrounds.tsx) — or at once where no script will. Only
+   `background-image` is set here, so this rule's weight never outranks the sizes above. */
+/* `:global(#agz-bg-go)`, not a bare `#agz-bg-go`: a CSS module renames ids exactly as it renames classes, and
+   the bare one waited for an element nobody creates — so the paper never got its lines. */
+:global(html):has(:global(#agz-bg-go)) :has(> main > .sheet) {
+  background-image: url("/landing/texture/grain-fine.1f2719.webp"), url("/landing/texture/topo.4705df.webp");
+}
+
+@media (scripting: none) {
+  :has(> main > .sheet) {
+    background-image: url("/landing/texture/grain-fine.1f2719.webp"), url("/landing/texture/topo.4705df.webp");
+  }
+}
+
+@media print {
+  :has(> main > .sheet) {
+    background-image: none;
+  }
+}

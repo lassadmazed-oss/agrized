@@ -1,21 +1,27 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+/* eslint-disable @next/next/no-img-element -- small local pictures from public/auth, already sized and compressed */
+
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 
 import { AccountInvite } from "@/components/site/account-invite";
+import { authArt } from "@/components/site/auth/auth-pictures";
+import { DeckGrid, DeckNext, DeckStage, DeckTip, type DeckThreadRow } from "@/components/site/deck/deck";
+import { FloatAlert } from "@/components/site/float-alert";
+import { Icon, type IconName } from "@/components/site/icon";
 import { PrefillNote, SignInHint } from "@/components/site/prefill-note";
 import type { IntakePrefill } from "@/lib/intake-prefill";
 
 import Link from "@/components/site/link";
 import { forgetStory } from "@/components/site/resume-story";
 import { readVisitSource } from "@/components/site/source-capture";
-import { FormField } from "@/components/ui";
 import { toWesternDigits } from "@/lib/digits";
-import { focusFirstError } from "@/lib/focus-first-error";
-import { useDir, useT } from "@/lib/i18n/client";
+import { useDir, useLocaleHref, useT } from "@/lib/i18n/client";
 
 import type { CalculatorChoices, SummaryRowKey } from "../start/calculator-summary";
 import { submitInterest } from "./actions";
+import { PhoneField } from "@/components/site/phone-field";
 
 /** An option row from the Back Office lists, its label already in the page's language. */
 type Option = { id: string; code: string | null; label: string };
@@ -53,6 +59,8 @@ export type RegisterWizardProps = {
   allowInternationalPhone: boolean;
   notice: string;
   consentText: string;
+  /** What this screen is, for the phone's own bar and the badge on the picture side: the register word. */
+  screenTitle: string;
   /** `visit=1` in the link pre-answers «تحب تزور الأرض؟» with yes. */
   initialWantsVisit: boolean;
   /** Sent with the request exactly as /start passed them. */
@@ -109,16 +117,6 @@ type Errors = Partial<Record<keyof FormState, string>>;
 
 type SubmitError = { message: string; /** Only /start can fix it. */ calculator: boolean };
 
-/** The title of each step, by settings key (the heading, and the legend of the step's question). */
-const STEPS = [
-  "ui.register.step_identity",
-  "ui.register.step_location",
-  "ui.register.step_goal",
-  "ui.register.step_visit",
-  "ui.register.step_contact",
-  "ui.register.step_review",
-] as const;
-
 const CHANNEL_LABELS: Record<ContactChannel, string> = {
   phone: "ui.register.channel_phone",
   whatsapp: "ui.register.channel_whatsapp",
@@ -136,9 +134,6 @@ const BANK_CHOICES: YesNoChoice[] = [
   { value: false, label: "ui.register.bank_no" },
 ];
 const NO_ANSWER = "ui.register.no_answer";
-
-/** Owner, 2026-09-18: answering carries the visitor on, like the calculator. Long enough to see the tick. */
-const AUTO_NEXT_MS = 220;
 
 /** What the success screen recaps, in this order. */
 const SUCCESS_ROWS: SummaryRowKey[] = ["trees", "area_per_tree", "total_area", "payment", "total_price"];
@@ -259,20 +254,63 @@ function validateStep(step: number, form: FormState, props: RegisterWizardProps,
   return errors;
 }
 
+/**
+ * THE REQUEST FORM, ONE SLIDE AT A TIME (owner, 2026-12-11: «every single slide fits on screen, no scrolling —
+ * if necessary reduce the questions per slide and create new slides»; «the auto next removed, they hit next»).
+ *
+ * The six sections the checks and the database speak in (validateStep, actions.ts ERROR_STEP) are asked on
+ * seven slides: «بياناتك» was a screen and a half on a phone, so who you are and where you live are now two
+ * slides, and the optional e-mail moved beside the other ways of being reached. `fields` names the answers a
+ * slide owns — a slide is checked on those alone, and a wrong one is shown ON it.
+ */
+type SlideKey = "who" | "home" | "where" | "goal" | "visit" | "contact" | "review";
+
+const SLIDES: { key: SlideKey; title: string; art: string; fields: (keyof FormState)[] }[] = [
+  { key: "who", title: "ui.register.step_identity", art: "/auth/i-profile.webp", fields: ["fullName", "phone", "whatsapp"] },
+  { key: "home", title: "ui.register.review_residence", art: "/auth/i-map.webp", fields: ["governorateId"] },
+  { key: "where", title: "ui.register.step_location", art: "/icons3d/pin.webp", fields: ["investGovernorateIds"] },
+  { key: "goal", title: "ui.register.step_goal", art: "/auth/i-target.webp", fields: ["goalOptionId"] },
+  { key: "visit", title: "ui.register.step_visit", art: "/auth/i-gate.webp", fields: [] },
+  { key: "contact", title: "ui.register.step_contact", art: "/auth/i-contact.webp", fields: ["contactChannel", "email"] },
+  { key: "review", title: "ui.register.step_review", art: "/auth/i-clipboard.webp", fields: ["consent"] },
+];
+const LAST = SLIDES.length - 1;
+const slideIndex = (key: SlideKey) => SLIDES.findIndex((slide) => slide.key === key);
+
+/** Where the server's «reopen section n» lands: the first slide of that section. */
+const SECTION_SLIDE: Record<number, SlideKey> = { 1: "who", 2: "where", 3: "goal", 4: "visit", 5: "contact", 6: "review" };
+const SECTIONS = 6;
+
+/** What is wrong on one slide: every section's check, kept only for the answers this slide owns. */
+function slideErrors(slide: SlideKey, form: FormState, props: RegisterWizardProps, t: Translate): Errors {
+  const all: Errors = {};
+  for (let section = 1; section <= SECTIONS; section += 1) Object.assign(all, validateStep(section, form, props, t));
+  const mine: Errors = {};
+  for (const field of SLIDES[slideIndex(slide)].fields) {
+    if (all[field]) mine[field] = all[field];
+  }
+  return mine;
+}
+
 export function RegisterWizard(props: RegisterWizardProps) {
   const { recap, choices } = props;
   const t = useT();
-  const [step, setStep] = useState(1);
-  /** Set while the visitor fixes one answer from the review screen, so the next move returns there. */
-  const [returnStep, setReturnStep] = useState<number | null>(null);
+  const router = useRouter();
+  const localHref = useLocaleHref();
+  const separator = useDir() === "rtl" ? "، " : ", ";
+  const [index, setIndex] = useState(0);
+  const [direction, setDirection] = useState<1 | -1>(1);
+  /** Set while the visitor fixes one answer from the review slide, so «التالي» returns there. */
+  const [backToReview, setBackToReview] = useState(false);
   const [form, setForm] = useState<FormState>(() => emptyForm(props));
   const [errors, setErrors] = useState<Errors>({});
+  /** Goes up with every refused «التالي»: the wrong answer shakes again and takes the focus again. */
+  const [round, setRound] = useState(0);
   const [submitError, setSubmitError] = useState<SubmitError | null>(null);
   const [requestNo, setRequestNo] = useState<string | null>(null);
   const [honeypot, setHoneypot] = useState("");
   const [pending, startTransition] = useTransition();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const draftLoaded = useRef(false);
   const firstRender = useRef(true);
 
@@ -317,72 +355,72 @@ export function RegisterWizard(props: RegisterWizardProps) {
     }
   }, [form, requestNo, props.prefill]);
 
+  // A new slide: its question takes the focus, so a screen reader hears it. Nothing scrolls — a slide is
+  // one screen — except on the way out, to the top of the page that says «تمّ».
   useEffect(() => {
     if (firstRender.current) {
       firstRender.current = false;
       return;
     }
-    headingRef.current?.focus();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [step, requestNo]);
+    headingRef.current?.focus({ preventScroll: true });
+    if (requestNo) window.scrollTo({ top: 0 });
+  }, [index, requestNo]);
+
+  // «It is here»: after a refused «التالي» the first wrong answer takes the focus. Declared after the effect
+  // above on purpose — when the refusal also changes the slide, this one runs second and keeps the focus.
+  useEffect(() => {
+    if (round === 0) return;
+    document.querySelector<HTMLElement>('[data-deck] [aria-invalid="true"], [data-deck] [data-error-anchor]')?.focus({ preventScroll: true });
+  }, [round]);
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: undefined }));
   }
 
+  function go(to: number) {
+    if (to === index) return;
+    setDirection(to > index ? 1 : -1);
+    setIndex(to);
+  }
+
+  /** Refuse, and show where: on this slide, or on the one that holds the wrong answer. */
+  function refuse(slide: SlideKey, found: Errors) {
+    setErrors(found);
+    setRound((n) => n + 1);
+    go(slideIndex(slide));
+  }
+
   function goNext() {
-    const stepErrors = validateStep(step, form, props, t);
-    if (Object.keys(stepErrors).length > 0) {
-      setErrors(stepErrors);
-      focusFirstError();
+    const key = SLIDES[index].key;
+    const found = slideErrors(key, form, props, t);
+    if (Object.keys(found).length > 0) {
+      refuse(key, found);
       return;
     }
     setErrors({});
-    if (returnStep !== null) {
-      setReturnStep(null);
-      setStep(returnStep);
+    if (backToReview) {
+      setBackToReview(false);
+      go(LAST);
       return;
     }
-    setStep((current) => Math.min(current + 1, STEPS.length));
+    go(Math.min(index + 1, LAST));
   }
 
   function goBack() {
-    if (advanceTimer.current) clearTimeout(advanceTimer.current);
-    setReturnStep(null);
     setErrors({});
-    setStep((current) => Math.max(current - 1, 1));
-  }
-
-  /**
-   * A screen that one click completes moves on by itself (owner, 2026-09-18). A list the visitor may pick several
-   * from still waits for «التالي». The answer travels with the call, so the move never validates a state React has
-   * not committed yet.
-   */
-  function advanceWith(patch: Partial<FormState>) {
-    const next = { ...form, ...patch };
-    setForm(next);
-    setErrors({});
-    if (advanceTimer.current) clearTimeout(advanceTimer.current);
-    advanceTimer.current = setTimeout(() => {
-      if (Object.keys(validateStep(step, next, props, t)).length === 0) {
-        if (returnStep !== null) {
-          setReturnStep(null);
-          setStep(returnStep);
-          return;
-        }
-        setStep((current) => Math.min(current + 1, STEPS.length));
-      }
-    }, AUTO_NEXT_MS);
+    setBackToReview(false);
+    // Before the first question there is only the calculator, with every choice still in its address.
+    if (index === 0) router.push(localHref(recap.editHref));
+    else go(index - 1);
   }
 
   function submit() {
-    for (let s = 1; s <= STEPS.length; s += 1) {
-      const stepErrors = validateStep(s, form, props, t);
-      if (Object.keys(stepErrors).length > 0) {
-        setErrors(stepErrors);
-        setStep(s);
-        focusFirstError();
+    if (pending) return;
+    for (const slide of SLIDES) {
+      const found = slideErrors(slide.key, form, props, t);
+      if (Object.keys(found).length > 0) {
+        refuse(slide.key, found);
         return;
       }
     }
@@ -435,7 +473,8 @@ export function RegisterWizard(props: RegisterWizardProps) {
           }
         } else {
           setSubmitError({ message: result.message, calculator: result.calculator === true });
-          if (result.step) setStep(result.step);
+          const slide = result.step ? SECTION_SLIDE[result.step] : undefined;
+          if (slide) go(slideIndex(slide));
         }
       } catch {
         setSubmitError({ message: t("ui.register.error_network"), calculator: false });
@@ -465,545 +504,591 @@ export function RegisterWizard(props: RegisterWizardProps) {
     );
   }
 
-  const lastStep = step === STEPS.length;
+  const slide = SLIDES[index];
+  const isLast = index === LAST;
+  const governorateName = (id: number | null) => props.governorates.find((g) => g.id === id)?.name ?? null;
+  const investPlaces = form.investAnywhere
+    ? t("ui.register.anywhere")
+    : props.governorates
+        .filter((g) => form.investGovernorateIds.includes(g.id))
+        .map((g) => g.name)
+        .join(separator);
+  const optionLabel = (list: Option[], id: string | null) => list.find((o) => o.id === id)?.label ?? null;
+  const residenceTitle = t(form.livesAbroad ? "ui.register.abroad_governorate_label" : "ui.register.review_residence");
+  const titleOf = (key: SlideKey) => (key === "home" ? residenceTitle : t(SLIDES[slideIndex(key)].title));
 
-  return (
-    <div className="mx-auto max-w-2xl px-4 pb-6 pt-6 sm:px-6 sm:pt-10">
-      {/* The answers live on the calculator, one screen back. From here the visitor needs the way back to them,
-          and the reason when they block the request (owner, 2026-09-18: «remove the table ... keep the thing
-          editable the step before»). */}
-      {recap.error ? (
-        <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm font-medium leading-6 text-danger">
-          {recap.error}{" "}
-          <Link href={recap.editHref} className="font-semibold underline underline-offset-4 hover:no-underline">
-            {recap.editLabel}
-          </Link>
-        </p>
-      ) : step === 1 ? (
-        <p className="text-sm text-muted">
-          <Link href={recap.editHref} className="font-semibold text-forest underline underline-offset-4 hover:no-underline">
-            {recap.editLabel}
-          </Link>
-        </p>
-      ) : null}
+  // THE WRONG ANSWER. Every wrong field of the slide wears the red ring; the first of them — the one that
+  // took the focus — carries the bubble that says what to do. Correct it and the bubble moves to the next.
+  const firstWrong = slide.fields.find((field) => errors[field]);
+  const shake = round % 2 === 0 ? "a" : "b";
+  const bad = (field: keyof FormState) => (errors[field] ? shake : undefined);
+  const tip = (field: keyof FormState, at: "label" | "answers" | "line" | "below") =>
+    firstWrong === field && errors[field] ? <DeckTip key={round} text={errors[field]} at={at} end={at !== "label"} /> : null;
 
-      <div className="mt-6">
-        <Progress step={step} total={STEPS.length} />
-      </div>
+  // The picture side: the seven questions as a thread, each walked one with its answer and a way back.
+  const answers: Record<SlideKey, string | null> = {
+    who: form.fullName.trim() || null,
+    home: governorateName(form.governorateId),
+    where: investPlaces || null,
+    goal: optionLabel(props.goals, form.goalOptionId),
+    visit: form.wantsVisit === null ? null : yesNoLabel(t, VISIT_CHOICES, form.wantsVisit),
+    contact: form.contactChannel ? t(CHANNEL_LABELS[form.contactChannel]) : null,
+    review: null,
+  };
+  const thread: DeckThreadRow[] = SLIDES.map((item, position) => ({
+    key: item.key,
+    label: titleOf(item.key),
+    value: position < index ? answers[item.key] : null,
+    state: position < index ? "done" : position === index ? "now" : "todo",
+    onClick:
+      position < index
+        ? () => {
+            setErrors({});
+            go(position);
+          }
+        : undefined,
+  }));
 
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (lastStep) submit();
-          else goNext();
-        }}
-        className="mt-6"
-      >
-        <h1 ref={headingRef} tabIndex={-1} className="section-title outline-none">
-          {t(STEPS[step - 1])}
-        </h1>
-
-        {(step === 1 || lastStep) && props.notice ? (
-          <p className="mt-2 text-sm font-medium text-leaf">{props.notice}</p>
-        ) : null}
-
-        {submitError ? (
-          <div role="alert" className="mt-4 rounded-xl bg-danger-soft px-4 py-3 text-sm font-medium text-danger">
-            {submitError.message}
-            {submitError.calculator ? (
-              <>
-                {" "}
-                <Link href={recap.editHref} className="font-semibold underline underline-offset-4 hover:no-underline">
-                  {recap.editLabel}
-                </Link>
-              </>
-            ) : null}
-          </div>
-        ) : null}
-
-        {/* Said once, on the step that asks who the reader is — not on every step, and never in the way. */}
-        {step === 1 ? (
-          <div className="mt-4">
-            {props.prefill ? (
-              <PrefillNote name={props.prefill.fullName} returning={props.prefill.requests > 0} />
-            ) : (
-              <SignInHint />
-            )}
-          </div>
-        ) : null}
-
-        <div className="mt-6">
-          {step === 1 ? <IdentityStep form={form} errors={errors} update={update} governorates={props.governorates} /> : null}
-          {step === 2 ? (
-            <LocationStep
-              form={form}
-              errors={errors}
-              update={update}
-              advanceWith={advanceWith}
-              governorates={props.governorates}
-            />
-          ) : null}
-          {step === 3 ? (
-            <SingleChoice
-              name="goal"
-              legend={t(STEPS[2])}
-              options={props.goals}
-              value={form.goalOptionId}
-              onChange={(id) => advanceWith({ goalOptionId: id })}
-              error={errors.goalOptionId}
-            />
-          ) : null}
-          {step === 4 ? <VisitStep form={form} errors={errors} update={update} /> : null}
-          {step === 5 ? <ContactStep form={form} errors={errors} update={update} contactTimes={props.contactTimes} /> : null}
-          {step === 6 ? (
-            <ReviewStep
-              form={form}
-              errors={errors}
-              update={update}
-              editStep={(target) => {
-                setReturnStep(STEPS.length);
-                setStep(target);
-              }}
-              {...props}
-            />
-          ) : null}
-        </div>
-
-        {/* Honeypot for bots; hidden from people and assistive technology */}
-        <div aria-hidden="true" style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap", border: 0 }}>
-          <label>
-            Website
-            <input tabIndex={-1} autoComplete="off" value={honeypot} onChange={(event) => setHoneypot(event.target.value)} />
-          </label>
-        </div>
-
-        <div className="sticky bottom-[var(--tabbar-h)] -mx-4 mt-8 flex gap-3 border-t border-line bg-paper/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0">
-          {step > 1 ? (
-            <button type="button" onClick={goBack} className="btn btn-secondary">
-              {t("ui.register.back")}
-            </button>
-          ) : null}
-          <button type="submit" disabled={pending} className="btn btn-primary flex-1 sm:min-w-48 sm:flex-none">
-            {t(lastStep ? (pending ? "ui.register.sending" : "ui.register.submit") : "ui.register.next")}
-          </button>
-        </div>
-      </form>
+  // What was chosen on the calculator, at the foot of the picture side, with the way back to change it.
+  const figure = recap.rows.find((row) => row.key === "monthly") ?? recap.rows.find((row) => row.key === "total_price") ?? null;
+  const trees = recap.rows.find((row) => row.key === "trees") ?? null;
+  const aside = (
+    <div className="dk-quote">
+      <span className="dk-quote__label">{figure ? figure.label : recap.title}</span>
+      <span className="dk-quote__figure">{(figure ?? trees)?.value}</span>
+      {figure && trees ? <span className="dk-quote__day">{trees.value}</span> : null}
+      <br />
+      <Link href={recap.editHref} className="dk-quote__edit">
+        <Icon name="pencil" className="" />
+        {recap.editLabel}
+      </Link>
     </div>
   );
-}
 
-// ---------------------------------------------------------------------------
-// Steps
-// ---------------------------------------------------------------------------
-
-type StepProps = {
-  form: FormState;
-  errors: Errors;
-  update: <K extends keyof FormState>(key: K, value: FormState[K]) => void;
-};
-
-function IdentityStep({ form, errors, update, governorates }: StepProps & { governorates: RegisterWizardProps["governorates"] }) {
-  const t = useT();
-  return (
-    <div className="space-y-5">
-      <FormField id="fullName" label={t("ui.register.full_name_label")} error={errors.fullName}>
-        <input
-          id="fullName"
-          className="field"
-          autoComplete="name"
-          value={form.fullName}
-          onChange={(event) => update("fullName", event.target.value)}
-          aria-invalid={Boolean(errors.fullName)}
-          aria-describedby={errors.fullName ? "fullName-error" : undefined}
-        />
-      </FormField>
-
-      <FormField id="phone" label={t("ui.register.phone_label")} hint={t("ui.register.phone_hint")} error={errors.phone}>
-        <input
-          id="phone"
-          type="tel"
-          inputMode="tel"
-          dir="ltr"
-          className="field text-left"
-          autoComplete="tel"
-          placeholder="98 123 456"
-          value={form.phone}
-          onChange={(event) => update("phone", event.target.value)}
-          aria-invalid={Boolean(errors.phone)}
-          aria-describedby={errors.phone ? "phone-error" : "phone-hint"}
-        />
-      </FormField>
-
-      <div className="space-y-3">
-        <label className="flex items-center gap-3 text-label">
-          <input
-            type="checkbox"
-            className="size-5 accent-forest"
-            checked={form.whatsappSame}
-            onChange={(event) => update("whatsappSame", event.target.checked)}
-          />
-          {t("ui.register.whatsapp_same")}
-        </label>
-        {!form.whatsappSame ? (
-          <FormField id="whatsapp" label={t("ui.register.whatsapp_label")} error={errors.whatsapp}>
-            <input
-              id="whatsapp"
-              type="tel"
-              inputMode="tel"
-              dir="ltr"
-              className="field text-left"
-              placeholder="98 123 456"
-              value={form.whatsapp}
-              onChange={(event) => update("whatsapp", event.target.value)}
-              aria-invalid={Boolean(errors.whatsapp)}
-              aria-describedby={errors.whatsapp ? "whatsapp-error" : undefined}
-            />
-          </FormField>
-        ) : null}
-      </div>
-
-      <FormField id="email" label={t("ui.register.email_label")} error={errors.email}>
-        <input
-          id="email"
-          type="email"
-          inputMode="email"
-          dir="ltr"
-          className="field text-left"
-          autoComplete="email"
-          value={form.email}
-          onChange={(event) => update("email", event.target.value)}
-          aria-invalid={Boolean(errors.email)}
-          aria-describedby={errors.email ? "email-error" : undefined}
-        />
-      </FormField>
-
-      {/* Asked BEFORE the governorate, because it changes what that question means: a Tunisian in Lyon has no
-          governorate of residence, he has one he is from. The box rewrites the label rather than hiding the
-          question — the matching and the CRM both read that column. */}
-      <label className="choice items-start">
-        <input
-          type="checkbox"
-          className="mt-1"
-          checked={form.livesAbroad}
-          onChange={(event) => update("livesAbroad", event.target.checked)}
-        />
-        <span>
-          <span className="font-semibold">{t("ui.register.abroad_label")}</span>
-          <span className="mt-0.5 block text-caption text-muted">{t("ui.register.abroad_hint")}</span>
-        </span>
-      </label>
-
-      <FormField
-        id="governorate"
-        label={form.livesAbroad ? t("ui.register.abroad_governorate_label") : t("ui.register.governorate_label")}
-        hint={t("ui.register.governorate_hint")}
-        error={errors.governorateId}
-      >
-        <select
-          id="governorate"
-          className="field"
-          value={form.governorateId ?? ""}
-          onChange={(event) => update("governorateId", event.target.value ? Number(event.target.value) : null)}
-          aria-invalid={Boolean(errors.governorateId)}
-          aria-describedby={errors.governorateId ? "governorate-error" : "governorate-hint"}
-        >
-          <option value="">{t("ui.register.governorate_placeholder")}</option>
-          {governorates.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.name}
-            </option>
-          ))}
-        </select>
-      </FormField>
-    </div>
-  );
-}
-
-function LocationStep({
-  form,
-  errors,
-  update,
-  advanceWith,
-  governorates,
-}: StepProps & { advanceWith: (patch: Partial<FormState>) => void; governorates: RegisterWizardProps["governorates"] }) {
-  const t = useT();
-  function toggle(id: number, checked: boolean) {
-    const next = checked ? [...form.investGovernorateIds, id] : form.investGovernorateIds.filter((g) => g !== id);
-    update("investGovernorateIds", next);
-    if (checked) update("investAnywhere", false);
-  }
+  const showNotice = (index === 0 || isLast) && Boolean(props.notice);
+  // A calculator answer is missing: nothing asked here can mend it, so the one way forward is the way back.
+  const blocked = Boolean(recap.error);
+  const alert = submitError ?? (recap.error ? { message: recap.error, calculator: true } : null);
 
   return (
-    <fieldset>
-      <legend className="sr-only">{t(STEPS[1])}</legend>
-      <label className="choice">
-        <input
-          type="checkbox"
-          checked={form.investAnywhere}
-          onChange={(event) => {
-            // One click answers the whole screen, so it carries on; picking governorates does not.
-            if (event.target.checked) advanceWith({ investAnywhere: true, investGovernorateIds: [] });
-            else update("investAnywhere", false);
-          }}
-        />
-        <span className="font-semibold">{t("ui.register.anywhere")}</span>
-      </label>
-
-      <p className="mb-3 mt-6 text-sm font-semibold text-muted">{t("ui.register.or_pick_governorates")}</p>
-      {/* Twenty-four names as full rows filled a phone screen on their own (owner, 2026-09-18: «takes too much
-          space»). As chips they read at a glance: the tick lives in the border and the background, like the
-          calculator's answers, so three fit on a line. */}
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-        {governorates.map((g) => (
-          <label key={g.id} className="choice min-h-11 justify-center px-2 py-2 text-center text-sm font-semibold">
-            <input
-              type="checkbox"
-              className="sr-only"
-              checked={form.investGovernorateIds.includes(g.id)}
-              onChange={(event) => toggle(g.id, event.target.checked)}
-            />
-            <span>{g.name}</span>
-          </label>
-        ))}
-      </div>
-      <GroupError message={errors.investGovernorateIds} />
-    </fieldset>
-  );
-}
-
-/** Report v3 §40 asks whether the client wants a visit; §14 (decision N-9) records the wish for bank financing. */
-function VisitStep({ form, update }: StepProps) {
-  const t = useT();
-  return (
-    <div className="space-y-8">
-      <p className="hint -mt-2">{t("ui.register.visit_intro")}</p>
-      <YesNoGroup
-        name="wantsVisit"
-        legend={t("ui.register.visit_question")}
-        hint={t("ui.register.visit_hint")}
-        choices={VISIT_CHOICES}
-        value={form.wantsVisit}
-        onChange={(value) => update("wantsVisit", value)}
+    <>
+      <FloatAlert
+        text={alert?.message}
+        pending={pending}
+        action={alert?.calculator ? { href: recap.editHref, label: recap.editLabel } : undefined}
       />
-      <YesNoGroup
-        name="wantsBankFinancing"
-        legend={t("ui.register.bank_question")}
-        hint={t("ui.register.bank_hint")}
-        choices={BANK_CHOICES}
-        value={form.wantsBankFinancing}
-        onChange={(value) => update("wantsBankFinancing", value)}
-      />
-    </div>
-  );
-}
-
-function ContactStep({ form, errors, update, contactTimes }: StepProps & { contactTimes: Option[] }) {
-  const t = useT();
-  return (
-    <div className="space-y-8">
-      <fieldset>
-        <legend className="label text-base">{t("ui.register.contact_channel_legend")}</legend>
-        <div className="mt-3 grid gap-2 sm:grid-cols-3">
-          {(Object.keys(CHANNEL_LABELS) as ContactChannel[]).map((channel) => (
-            <label key={channel} className="choice">
-              <input
-                type="radio"
-                name="contactChannel"
-                checked={form.contactChannel === channel}
-                onChange={() => update("contactChannel", channel)}
-              />
-              <span className="font-semibold">{t(CHANNEL_LABELS[channel])}</span>
-            </label>
-          ))}
-        </div>
-        <GroupError message={errors.contactChannel} />
-      </fieldset>
-
-      {contactTimes.length > 0 ? (
-        <fieldset>
-          <legend className="label text-base">{t("ui.register.contact_time_legend")}</legend>
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {contactTimes.map((time) => (
-              <label key={time.id} className="choice">
-                <input
-                  type="radio"
-                  name="contactTime"
-                  checked={form.contactTimeOptionId === time.id}
-                  onChange={() => update("contactTimeOptionId", time.id)}
-                />
-                <span className="font-semibold">{time.label}</span>
-              </label>
-            ))}
-            <label className="choice">
-              <input
-                type="radio"
-                name="contactTime"
-                checked={form.contactTimeOptionId === null}
-                onChange={() => update("contactTimeOptionId", null)}
-              />
-              <span className="font-semibold">{t("ui.register.contact_time_any")}</span>
-            </label>
-          </div>
-        </fieldset>
-      ) : null}
-    </div>
-  );
-}
-
-function ReviewStep({
-  form,
-  errors,
-  update,
-  editStep,
-  governorates,
-  goals,
-  contactTimes,
-  consentText,
-}: StepProps & RegisterWizardProps & { editStep: (step: number) => void }) {
-  const t = useT();
-  // Between place names: the Arabic comma (U+060C) on the Arabic page, the Latin one elsewhere. Punctuation, not
-  // words, so it follows the script rather than a setting.
-  const separator = useDir() === "rtl" ? "\u060C " : ", ";
-  const label = (list: Option[], id: string | null) => list.find((o) => o.id === id)?.label ?? "—";
-  const governorate = governorates.find((g) => g.id === form.governorateId)?.name;
-
-  const rows: { step: number; label: string; value: ReactNode }[] = [
-    { step: 1, label: t("ui.register.review_name"), value: form.fullName },
-    { step: 1, label: t("ui.register.review_phone"), value: <span dir="ltr">{form.phone}</span> },
-    ...(!form.whatsappSame
-      ? [{ step: 1, label: t("ui.register.review_whatsapp"), value: <span dir="ltr">{form.whatsapp}</span> }]
-      : []),
-    ...(form.email.trim() ? [{ step: 1, label: t("ui.register.review_email"), value: <span dir="ltr">{form.email}</span> }] : []),
-    { step: 1, label: t("ui.register.review_residence"), value: governorate ?? "—" },
-    {
-      step: 2,
-      label: t("ui.register.review_invest_place"),
-      value: form.investAnywhere
-        ? t("ui.register.anywhere")
-        : governorates.filter((g) => form.investGovernorateIds.includes(g.id)).map((g) => g.name).join(separator),
-    },
-    { step: 3, label: t("ui.register.review_goal"), value: label(goals, form.goalOptionId) },
-    { step: 4, label: t("ui.register.review_visit"), value: yesNoLabel(t, VISIT_CHOICES, form.wantsVisit) },
-    { step: 4, label: t("ui.register.review_bank"), value: yesNoLabel(t, BANK_CHOICES, form.wantsBankFinancing) },
-    {
-      step: 5,
-      label: t("ui.register.review_contact"),
-      value: [
-        form.contactChannel ? t(CHANNEL_LABELS[form.contactChannel]) : null,
-        form.contactTimeOptionId ? label(contactTimes, form.contactTimeOptionId) : t("ui.register.contact_time_any"),
-      ]
-        .filter(Boolean)
-        .join(" · "),
-    },
-  ];
-
-  return (
-    <div className="space-y-6">
-      <dl className="panel divide-y divide-line px-4">
-        {rows.map((row) => (
-          <div key={row.label} className="flex items-start justify-between gap-4 py-3">
-            <div className="min-w-0">
-              <dt className="text-sm text-muted">{row.label}</dt>
-              <dd className="mt-0.5 font-semibold break-words text-ink">{row.value}</dd>
+      <DeckStage
+        slideKey={slide.key}
+        direction={direction}
+        step={index + 1}
+        total={SLIDES.length}
+        stepText={t("ui.register.progress", { step: index + 1, total: SLIDES.length })}
+        progressLabel={t("ui.register.progress_label")}
+        screenTitle={props.screenTitle}
+        homeHref={recap.editHref}
+        homeLabel={recap.editLabel}
+        badge={props.screenTitle}
+        picture={slide.art}
+        thread={thread}
+        threadLabel={t("ui.register.progress_label")}
+        aside={aside}
+        title={titleOf(slide.key)}
+        hint={slide.key === "visit" ? t("ui.register.visit_intro") : null}
+        headingRef={headingRef}
+        tray={
+          showNotice ? (
+            <div className="dk-tray dk-tray--note">
+              <Icon name="shield" className="" />
+              <span className="dk-tray__label">{props.notice}</span>
             </div>
-            <button type="button" onClick={() => editStep(row.step)} className="flex-none text-sm font-semibold text-forest underline-offset-4 hover:underline">
-              {t("ui.register.review_edit")}
-            </button>
+          ) : null
+        }
+        back={{ label: index === 0 ? recap.editLabel : t("ui.register.back"), onClick: goBack }}
+        note={
+          showNotice ? (
+            <>
+              <Icon name="shield" className="" />
+              {props.notice}
+            </>
+          ) : null
+        }
+        next={
+          blocked ? (
+            <DeckNext tone="gold" href={recap.editHref}>
+              {recap.editLabel}
+            </DeckNext>
+          ) : (
+            <DeckNext type="submit" tone={isLast ? "gold" : "forest"} pending={pending}>
+              {t(isLast ? (pending ? "ui.register.sending" : "ui.register.submit") : "ui.register.next")}
+            </DeckNext>
+          )
+        }
+        form={{
+          noValidate: true,
+          onSubmit: (event) => {
+            event.preventDefault();
+            if (blocked) return;
+            if (isLast) submit();
+            else goNext();
+          },
+        }}
+        extra={
+          // Honeypot for bots; hidden from people and assistive technology
+          <div aria-hidden="true" style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap", border: 0 }}>
+            <label>
+              Website
+              <input tabIndex={-1} autoComplete="off" value={honeypot} onChange={(event) => setHoneypot(event.target.value)} />
+            </label>
           </div>
-        ))}
-      </dl>
-
-      <label className="choice items-start">
-        <input
-          type="checkbox"
-          className="mt-1"
-          checked={form.consent}
-          onChange={(event) => update("consent", event.target.checked)}
-          aria-invalid={Boolean(errors.consent)}
-          aria-describedby={errors.consent ? "consent-error" : undefined}
-        />
-        <span className="text-label leading-7">{consentText}</span>
-      </label>
-      {errors.consent ? (
-        <p id="consent-error" className="error-text -mt-4">
-          {errors.consent}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Building blocks
-// ---------------------------------------------------------------------------
-
-function Progress({ step, total }: { step: number; total: number }) {
-  const t = useT();
-  return (
-    <div>
-      <p className="text-sm font-medium text-muted tabular-nums">{t("ui.register.progress", { step, total })}</p>
-      <div
-        role="progressbar"
-        aria-valuemin={1}
-        aria-valuemax={total}
-        aria-valuenow={step}
-        aria-label={t("ui.register.progress_label")}
-        className="mt-2 h-1.5 overflow-hidden rounded-full bg-line"
+        }
       >
-        <div className="h-full rounded-full bg-leaf transition-[width] duration-300" style={{ width: `${(step / total) * 100}%` }} />
-      </div>
-    </div>
-  );
-}
-function GroupError({ message }: { message?: string }) {
-  if (!message) return null;
-  return (
-    <p role="alert" tabIndex={-1} data-error-anchor className="error-text mt-3 outline-none">
-      {message}
-    </p>
+        {slide.key === "who" ? (
+          <>
+            <div className="dk-form" data-two="">
+              <Field id="fullName" label={t("ui.register.full_name_label")} icon="person" bad={bad("fullName")} tip={tip("fullName", "label")}>
+                <input
+                  id="fullName"
+                  className="dk-input"
+                  autoComplete="name"
+                  value={form.fullName}
+                  onChange={(event) => update("fullName", event.target.value)}
+                  aria-invalid={Boolean(errors.fullName)}
+                />
+              </Field>
+              <Field
+                id="phone"
+                label={t("ui.register.phone_label")}
+                aside={t("ui.register.phone_hint")}
+                bad={bad("phone")}
+                tip={tip("phone", "label")}
+                bare
+              >
+                {/* The code apart from the number (phone-field.tsx). It can be changed only where a foreign
+                    number is accepted — the same setting the check above and the action read. */}
+                <PhoneField
+                  id="phone"
+                  className="dk-input"
+                  wrapperClassName="dk-f__box"
+                  icon={<Icon name="phone" className="" />}
+                  placeholder="98 123 456"
+                  international={props.allowInternationalPhone}
+                  value={form.phone}
+                  onChange={(value) => update("phone", value)}
+                  aria-invalid={Boolean(errors.phone)}
+                />
+              </Field>
+              <Switch
+                wide={form.whatsappSame}
+                icon="whatsapp"
+                label={t("ui.register.whatsapp_same")}
+                checked={form.whatsappSame}
+                onChange={(on) => update("whatsappSame", on)}
+              />
+              {!form.whatsappSame ? (
+                <Field id="whatsapp" label={t("ui.register.whatsapp_label")} bad={bad("whatsapp")} tip={tip("whatsapp", "label")} bare>
+                  <PhoneField
+                    id="whatsapp"
+                    className="dk-input"
+                    wrapperClassName="dk-f__box"
+                    icon={<Icon name="chat" className="" />}
+                    placeholder="98 123 456"
+                    value={form.whatsapp}
+                    onChange={(value) => update("whatsapp", value)}
+                    aria-invalid={Boolean(errors.whatsapp)}
+                  />
+                </Field>
+              ) : null}
+            </div>
+            {/* Said once, on the slide that asks who the reader is, and at its foot: never in the way. */}
+            <div className="dk-known">
+              {props.prefill ? <PrefillNote name={props.prefill.fullName} returning={props.prefill.requests > 0} /> : <SignInHint />}
+            </div>
+          </>
+        ) : null}
+
+        {slide.key === "home" ? (
+          <fieldset>
+            <legend className="sr-only">{residenceTitle}</legend>
+            <div className="dk-stack">
+              {/* Asked BEFORE the governorate, because it changes what that question means: a Tunisian in Lyon
+                  has no governorate of residence, he has one he is from. The switch rewrites the question
+                  rather than hiding it — the matching and the CRM both read that column. */}
+              <Switch
+                icon="plane"
+                label={t("ui.register.abroad_label")}
+                line={t("ui.register.abroad_hint")}
+                checked={form.livesAbroad}
+                onChange={(on) => update("livesAbroad", on)}
+              />
+              <div className="dk-pick">
+                <Chips
+                  type="radio"
+                  name="governorate"
+                  options={props.governorates}
+                  isOn={(id) => form.governorateId === id}
+                  onToggle={(id) => update("governorateId", id)}
+                  bad={bad("governorateId")}
+                />
+                {tip("governorateId", "answers")}
+              </div>
+            </div>
+          </fieldset>
+        ) : null}
+
+        {slide.key === "where" ? (
+          <fieldset>
+            <legend className="sr-only">{t(slide.title)}</legend>
+            <div className="dk-stack">
+              <Switch
+                icon="globe"
+                label={t("ui.register.anywhere")}
+                checked={form.investAnywhere}
+                onChange={(on) => {
+                  setForm((current) => ({ ...current, investAnywhere: on, investGovernorateIds: on ? [] : current.investGovernorateIds }));
+                  setErrors((current) => ({ ...current, investGovernorateIds: undefined }));
+                }}
+              />
+              <p className="dk-legend">{t("ui.register.or_pick_governorates")}</p>
+              <div className="dk-pick">
+                <Chips
+                  type="checkbox"
+                  name="investGovernorate"
+                  options={props.governorates}
+                  dim={form.investAnywhere}
+                  isOn={(id) => form.investGovernorateIds.includes(id)}
+                  onToggle={(id, on) => {
+                    setForm((current) => ({
+                      ...current,
+                      investAnywhere: on ? false : current.investAnywhere,
+                      investGovernorateIds: on
+                        ? [...current.investGovernorateIds, id]
+                        : current.investGovernorateIds.filter((other) => other !== id),
+                    }));
+                    setErrors((current) => ({ ...current, investGovernorateIds: undefined }));
+                  }}
+                  bad={bad("investGovernorateIds")}
+                />
+                {tip("investGovernorateIds", "answers")}
+              </div>
+            </div>
+          </fieldset>
+        ) : null}
+
+        {slide.key === "goal" ? (
+          <fieldset>
+            <legend className="sr-only">{t(slide.title)}</legend>
+            <DeckGrid count={props.goals.length} cols={props.goals.length > 4 ? "s2 l2" : ""} bad={Boolean(errors.goalOptionId)}>
+              {props.goals.map((option, position) => (
+                <li key={option.id}>
+                  <label className="dk-opt">
+                    <input
+                      type="radio"
+                      name="goal"
+                      checked={form.goalOptionId === option.id}
+                      onChange={() => update("goalOptionId", option.id)}
+                      data-error-anchor={errors.goalOptionId && position === 0 ? "" : undefined}
+                    />
+                    <span className="dk-opt__words">
+                      <span className="dk-opt__name">{option.label}</span>
+                    </span>
+                    <span className="dk-opt__tick">
+                      <Icon name="check" className="" />
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </DeckGrid>
+            {tip("goalOptionId", "answers")}
+          </fieldset>
+        ) : null}
+
+        {/* Report v3 §40 asks whether the client wants a visit; §14 (decision N-9) records the wish for bank
+            financing. Both optional: «التالي» walks on with neither answered. */}
+        {slide.key === "visit" ? (
+          <div className="dk-asks">
+            <Ask
+              name="wantsVisit"
+              icon="pin"
+              question={t("ui.register.visit_question")}
+              hint={t("ui.register.visit_hint")}
+              choices={VISIT_CHOICES}
+              value={form.wantsVisit}
+              onChange={(value) => update("wantsVisit", value)}
+            />
+            <Ask
+              name="wantsBankFinancing"
+              icon="banknote"
+              question={t("ui.register.bank_question")}
+              hint={t("ui.register.bank_hint")}
+              choices={BANK_CHOICES}
+              value={form.wantsBankFinancing}
+              onChange={(value) => update("wantsBankFinancing", value)}
+            />
+          </div>
+        ) : null}
+
+        {slide.key === "contact" ? (
+          <div className="dk-stack">
+            <div className="dk-pick" data-fixed="" role="radiogroup" aria-labelledby="contact-channel-legend">
+              <p id="contact-channel-legend" className="dk-legend">
+                {t("ui.register.contact_channel_legend")}
+              </p>
+              <div className="dk-near">
+              <div className="dk-seg" data-tiles="" data-dk-bad={bad("contactChannel")} style={{ "--n": 3 } as CSSProperties}>
+                {(Object.keys(CHANNEL_LABELS) as ContactChannel[]).map((channel, position) => (
+                  <label key={channel}>
+                    <input
+                      type="radio"
+                      name="contactChannel"
+                      checked={form.contactChannel === channel}
+                      onChange={() => update("contactChannel", channel)}
+                      data-error-anchor={errors.contactChannel && position === 0 ? "" : undefined}
+                    />
+                    <span className="dk-seg__marks" aria-hidden="true">
+                      {CHANNEL_ICONS[channel].map((name) => (
+                        <Icon key={name} name={name} className="" />
+                      ))}
+                    </span>
+                    <span>{t(CHANNEL_LABELS[channel])}</span>
+                  </label>
+                ))}
+              </div>
+              {tip("contactChannel", "line")}
+              </div>
+            </div>
+
+            {props.contactTimes.length > 0 ? (
+              <div className="dk-pick" data-fixed="" role="radiogroup" aria-labelledby="contact-time-legend">
+                <p id="contact-time-legend" className="dk-legend">
+                  {t("ui.register.contact_time_legend")}
+                </p>
+                <div className="dk-seg" data-phone-two="" style={{ "--n": props.contactTimes.length + 1 } as CSSProperties}>
+                  {props.contactTimes.map((time) => (
+                    <label key={time.id}>
+                      <input
+                        type="radio"
+                        name="contactTime"
+                        checked={form.contactTimeOptionId === time.id}
+                        onChange={() => update("contactTimeOptionId", time.id)}
+                      />
+                      <span>{time.label}</span>
+                    </label>
+                  ))}
+                  <label>
+                    <input
+                      type="radio"
+                      name="contactTime"
+                      checked={form.contactTimeOptionId === null}
+                      onChange={() => update("contactTimeOptionId", null)}
+                    />
+                    <span>{t("ui.register.contact_time_any")}</span>
+                  </label>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="dk-form">
+              <Field id="email" label={t("ui.register.email_label")} icon="mail" bad={bad("email")} tip={tip("email", "label")}>
+                <input
+                  id="email"
+                  type="email"
+                  inputMode="email"
+                  dir="ltr"
+                  className="dk-input"
+                  autoComplete="email"
+                  value={form.email}
+                  onChange={(event) => update("email", event.target.value)}
+                  aria-invalid={Boolean(errors.email)}
+                />
+              </Field>
+            </div>
+          </div>
+        ) : null}
+
+        {slide.key === "review" ? (
+          <Review
+            rows={[
+              { slide: "who", label: t("ui.register.review_name"), value: form.fullName },
+              { slide: "who", label: t("ui.register.review_phone"), value: form.phone, ltr: true },
+              ...(!form.whatsappSame
+                ? [{ slide: "who" as const, label: t("ui.register.review_whatsapp"), value: form.whatsapp, ltr: true }]
+                : []),
+              { slide: "home", label: residenceTitle, value: governorateName(form.governorateId) ?? "—" },
+              { slide: "where", label: t("ui.register.review_invest_place"), value: investPlaces || "—" },
+              { slide: "goal", label: t("ui.register.review_goal"), value: optionLabel(props.goals, form.goalOptionId) ?? "—" },
+              { slide: "visit", label: t("ui.register.review_visit"), value: yesNoLabel(t, VISIT_CHOICES, form.wantsVisit) },
+              { slide: "visit", label: t("ui.register.review_bank"), value: yesNoLabel(t, BANK_CHOICES, form.wantsBankFinancing) },
+              {
+                slide: "contact",
+                label: t("ui.register.review_contact"),
+                value: [
+                  form.contactChannel ? t(CHANNEL_LABELS[form.contactChannel]) : null,
+                  form.contactTimeOptionId
+                    ? optionLabel(props.contactTimes, form.contactTimeOptionId)
+                    : t("ui.register.contact_time_any"),
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
+              },
+              ...(form.email.trim()
+                ? [{ slide: "contact" as const, label: t("ui.register.review_email"), value: form.email, ltr: true }]
+                : []),
+            ]}
+            editLabel={t("ui.register.review_edit")}
+            onEdit={(key) => {
+              setErrors({});
+              setBackToReview(true);
+              go(slideIndex(key));
+            }}
+            consentText={props.consentText}
+            consent={form.consent}
+            onConsent={(on) => update("consent", on)}
+            bad={bad("consent")}
+            tip={tip("consent", "below")}
+          />
+        ) : null}
+      </DeckStage>
+    </>
   );
 }
 
-function SingleChoice({
-  name,
-  legend,
-  options,
-  value,
-  onChange,
-  error,
+// ---------------------------------------------------------------------------
+// The pieces a slide is made of (their look: app/deck.css, «the request form's own pieces»)
+// ---------------------------------------------------------------------------
+
+/** The picture of each way of being reached — «both» is the two of them, side by side. */
+const CHANNEL_ICONS: Record<ContactChannel, IconName[]> = { phone: ["phone"], whatsapp: ["whatsapp"], both: ["phone", "whatsapp"] };
+
+/**
+ * One typed answer: its name, then its box with the field's picture in it. `bare` is for a field that brings
+ * its own box (the phone field). The bubble of a wrong answer stands on the label's line — the far end of it,
+ * where the example was — so nothing on the slide moves to make room.
+ */
+function Field({
+  id,
+  label,
+  aside,
+  icon,
+  bad,
+  tip,
+  bare = false,
+  children,
 }: {
-  name: string;
-  legend: string;
-  options: Option[];
-  value: string | null;
-  onChange: (id: string) => void;
-  error?: string;
+  id: string;
+  label: string;
+  /** A short example at the end of the label's line. */
+  aside?: string;
+  icon?: IconName;
+  bad?: string;
+  tip?: ReactNode;
+  bare?: boolean;
+  children: ReactNode;
 }) {
   return (
-    <fieldset className="space-y-2">
-      <legend className="sr-only">{legend}</legend>
-      {options.map((option) => (
-        <label key={option.id} className="choice">
-          <input type="radio" name={name} checked={value === option.id} onChange={() => onChange(option.id)} />
-          <span className="font-semibold">{option.label}</span>
-        </label>
-      ))}
-      <GroupError message={error} />
-    </fieldset>
+    <div className="dk-f" data-dk-bad={bad}>
+      <label className="dk-f__label" htmlFor={id}>
+        <span>{label}</span>
+        {aside && !tip ? <small>{aside}</small> : null}
+      </label>
+      {bare ? (
+        children
+      ) : (
+        <span className="dk-f__box">
+          {icon ? <Icon name={icon} className="" /> : null}
+          {children}
+        </span>
+      )}
+      {tip}
+    </div>
   );
 }
 
-function YesNoGroup({
+/** A yes-or-no asked as a switch. The whole line is the control: a real checkbox lies over it. */
+function Switch({
+  icon,
+  label,
+  line,
+  checked,
+  onChange,
+  wide = true,
+}: {
+  icon: IconName;
+  label: string;
+  line?: string;
+  checked: boolean;
+  onChange: (on: boolean) => void;
+  wide?: boolean;
+}) {
+  return (
+    <label className="dk-switch" data-wide={wide ? "" : undefined}>
+      <input type="checkbox" role="switch" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <Icon name={icon} className="" />
+      <span className="dk-switch__words">
+        <b>{label}</b>
+        {line ? <small>{line}</small> : null}
+      </span>
+      <i className="dk-switch__track" aria-hidden="true" />
+    </label>
+  );
+}
+
+/**
+ * The governorates, all on the screen at once (owner, 2026-09-18, of the same list as full rows: «takes too
+ * much space»): four abreast on a phone, six from there, sharing the height the slide has left. One of them
+ * (where you live) or several (where you would invest) — the same chips, a radio or a checkbox underneath.
+ */
+function Chips({
+  type,
   name,
-  legend,
+  options,
+  isOn,
+  onToggle,
+  bad,
+  dim = false,
+}: {
+  type: "radio" | "checkbox";
+  name: string;
+  options: { id: number; name: string }[];
+  isOn: (id: number) => boolean;
+  onToggle: (id: number, on: boolean) => void;
+  bad?: string;
+  /** The list is set aside by an answer above it («anywhere»), and still answers a tap. */
+  dim?: boolean;
+}) {
+  const style = { "--r4": Math.ceil(options.length / 4), "--r6": Math.ceil(options.length / 6) } as CSSProperties;
+  return (
+    <ul className="dk-chips" data-dk-bad={bad} data-dim={dim ? "" : undefined} style={style}>
+      {options.map((option, position) => (
+        <li key={option.id} style={{ "--i": position } as CSSProperties}>
+          <label className="dk-chip">
+            <input
+              type={type}
+              name={name}
+              checked={isOn(option.id)}
+              onChange={(event) => onToggle(option.id, event.target.checked)}
+              data-error-anchor={bad && position === 0 ? "" : undefined}
+            />
+            <span>{option.name}</span>
+          </label>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** A question with its two answers beside it (under it on a phone). */
+function Ask({
+  name,
+  icon,
+  question,
   hint,
   choices,
   value,
   onChange,
 }: {
   name: string;
-  legend: string;
+  icon: IconName;
+  question: string;
   hint: string;
   choices: YesNoChoice[];
   value: boolean | null;
@@ -1011,18 +1096,80 @@ function YesNoGroup({
 }) {
   const t = useT();
   return (
-    <fieldset>
-      <legend className="label text-base">{legend}</legend>
-      <p className="hint mb-3">{hint}</p>
-      <div className="grid grid-cols-2 gap-2">
+    <div className="dk-ask" role="radiogroup" aria-labelledby={`${name}-q`}>
+      <span className="dk-ask__mark" aria-hidden="true">
+        <Icon name={icon} className="" />
+      </span>
+      <span className="dk-ask__words">
+        <span id={`${name}-q`} className="dk-ask__q">
+          {question}
+        </span>
+        <span className="dk-ask__hint">{hint}</span>
+      </span>
+      <div className="dk-seg">
         {choices.map((choice) => (
-          <label key={String(choice.value)} className="choice">
+          <label key={String(choice.value)}>
             <input type="radio" name={name} checked={value === choice.value} onChange={() => onChange(choice.value)} />
-            <span className="font-semibold">{t(choice.label)}</span>
+            <span>{t(choice.label)}</span>
           </label>
         ))}
       </div>
-    </fieldset>
+    </div>
+  );
+}
+
+/**
+ * «راجع طلبك»: every answer in a cell that opens its slide again (the whole cell is the button), then the
+ * agreement. The same cells as the calculator's last slide, so the two reviews read as one.
+ */
+function Review({
+  rows,
+  editLabel,
+  onEdit,
+  consentText,
+  consent,
+  onConsent,
+  bad,
+  tip,
+}: {
+  rows: { slide: SlideKey; label: string; value: string; ltr?: boolean }[];
+  editLabel: string;
+  onEdit: (slide: SlideKey) => void;
+  consentText: string;
+  consent: boolean;
+  onConsent: (on: boolean) => void;
+  bad?: string;
+  tip: ReactNode;
+}) {
+  const style = { "--r2": Math.ceil(rows.length / 2), "--r3": Math.ceil(rows.length / 3) } as CSSProperties;
+  return (
+    <div className="dk-sum">
+      <dl className="dk-sum__grid" data-wrap="" style={style}>
+        {rows.map((row) => (
+          <div key={row.label} className="dk-sum__cell">
+            <dt>{row.label}</dt>
+            <dd>
+              <span dir={row.ltr ? "ltr" : undefined} style={row.ltr ? { textAlign: "end" } : undefined}>
+                {row.value}
+              </span>
+            </dd>
+            <button type="button" onClick={() => onEdit(row.slide)} aria-label={`${editLabel}: ${row.label}`}>
+              <Icon name="pencil" className="" />
+            </button>
+          </div>
+        ))}
+      </dl>
+      <div className="dk-pick" data-fixed="">
+        <label className="dk-consent" data-dk-bad={bad}>
+          <input type="checkbox" checked={consent} onChange={(event) => onConsent(event.target.checked)} aria-invalid={Boolean(bad)} />
+          <i className="dk-consent__box" aria-hidden="true">
+            <Icon name="check" className="" />
+          </i>
+          <span>{consentText}</span>
+        </label>
+        {tip}
+      </div>
+    </div>
   );
 }
 
@@ -1112,11 +1259,8 @@ function Success({
     </button>
   );
 
-  const tick = (
-    <svg viewBox="0 0 24 24" className="size-6 text-forest" fill="none" stroke="currentColor" strokeWidth={2.25} aria-hidden="true">
-      <path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  // The medal, not a drawn tick (owner, 2026-12-11: only the icons made for the site).
+  const tick = <img className="au-done__medal" src={authArt("medal")} alt="" />;
 
   return (
     <>
@@ -1128,9 +1272,10 @@ function Success({
         where closing a dialog cannot lose it, his own words of welcome, and the offers he asked to appear
         after the send (2026-09-18). The interruption is the popup; this is the record.
       */}
-      <div className="mx-auto max-w-xl px-4 pb-14 pt-10 sm:px-6">
+      <div className="au">
+      <div className="au-done">
         <div className="panel flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-          <div className="grid size-10 shrink-0 place-items-center rounded-full bg-leaf-soft">{tick}</div>
+          {tick}
           <div className="min-w-0 flex-1">
             <h1 ref={headingRef} tabIndex={-1} className="font-display text-lg font-bold text-forest outline-none">
               {t("ui.register.success_title")}
@@ -1188,7 +1333,7 @@ function Success({
                 <li key={offer.code} className="card overflow-hidden">
                   <Link href={offer.href} className="block h-full focus-visible:outline-offset-[-2px]">
                     {offer.coverUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- remote cover, sized by its box
+                      // a remote cover, sized by its box
                       <img src={offer.coverUrl} alt={offer.coverAlt ?? ""} className="aspect-3/2 w-full object-cover" />
                     ) : null}
                     <div className="p-4">
@@ -1223,6 +1368,7 @@ function Success({
           </section>
         ) : null}
       </div>
+      </div>
 
       {/*
         THE CONFIRMATION, AS A NATIVE <dialog>. showModal() gives the top layer, a real backdrop, Esc, focus
@@ -1243,7 +1389,7 @@ function Success({
       >
         <div className="popup-panel">
           <div className="flex items-start gap-3 px-4 pt-4">
-            <div className="grid size-11 shrink-0 place-items-center rounded-full bg-leaf-soft">{tick}</div>
+            {tick}
             <div className="min-w-0 flex-1">
               <h2 id="register-success-title" className="font-display text-xl font-bold text-forest">
                 {t("ui.register.success_title")}

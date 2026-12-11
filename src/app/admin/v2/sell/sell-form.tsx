@@ -7,6 +7,7 @@ import { formatCount, formatMillimes } from "@/lib/format";
 
 import { registerSale } from "./actions";
 import { formatTreeNumbers, parseTreeNumbers } from "./trees";
+import { PhoneField } from "@/components/site/phone-field";
 
 export type TreeRun = {
   from_seq: number;
@@ -194,11 +195,12 @@ export function SellForm({
               <input value={fullName} onChange={(e) => setFullName(e.target.value)} className="field field-sm w-full" />
             </Field>
             <Field label="التلفون">
-              <input
+              {/* A sale is to a Tunisian number (the action refuses any other): the code is shown, not chosen. */}
+              <PhoneField
+                id="sell-phone"
+                international={false}
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                dir="ltr"
-                inputMode="tel"
+                onChange={setPhone}
                 placeholder="98 123 456"
                 className="field field-sm w-full"
               />

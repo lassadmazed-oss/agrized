@@ -1,0 +1,9 @@
+/* One of the site's own icons (components/site/icon.tsx): the picture file is the SHAPE, the ink is the
+   text colour around it — so the same file is forest on paper, white on a filled button, gold when lit. */
+.ico {
+  display: inline-block;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask: var(--ico) center / contain no-repeat;
+  mask: var(--ico) center / contain no-repeat;
+}

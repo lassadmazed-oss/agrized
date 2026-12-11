@@ -13,6 +13,8 @@ import {
   type PhoneChangeState,
   type SecurityFormState,
 } from "./security-state";
+import { PhoneField } from "@/components/site/phone-field";
+import { PasswordField } from "@/components/site/password-field";
 
 /*
  * The three forms of the security page. Each has its OWN action, its OWN state and its OWN input names:
@@ -79,15 +81,12 @@ export function ChangePasswordForm({ minLength, disabledReason }: { minLength: n
         <label htmlFor="current_password" className="label">
           {t("ui.security.current_password_label")}
         </label>
-        <input
+        <PasswordField
           id="current_password"
           name="current_password"
-          type="password"
-          dir="ltr"
           autoComplete="current-password"
           required
           disabled={disabledReason !== null}
-          className="field text-left"
         />
       </div>
 
@@ -95,16 +94,13 @@ export function ChangePasswordForm({ minLength, disabledReason }: { minLength: n
         <label htmlFor="new_password" className="label">
           {t("ui.security.new_password_label")}
         </label>
-        <input
+        <PasswordField
           id="new_password"
           name="new_password"
-          type="password"
-          dir="ltr"
           autoComplete="new-password"
           minLength={minLength > 0 ? minLength : undefined}
           required
           disabled={disabledReason !== null}
-          className="field text-left"
         />
         {minLength > 0 ? (
           <p className="mt-2 text-caption text-muted">{t("ui.security.min_length_hint", { count: minLength })}</p>
@@ -115,16 +111,13 @@ export function ChangePasswordForm({ minLength, disabledReason }: { minLength: n
         <label htmlFor="new_password_again" className="label">
           {t("ui.security.new_password_again_label")}
         </label>
-        <input
+        <PasswordField
           id="new_password_again"
           name="new_password_again"
-          type="password"
-          dir="ltr"
           autoComplete="new-password"
           minLength={minLength > 0 ? minLength : undefined}
           required
           disabled={disabledReason !== null}
-          className="field text-left"
         />
       </div>
 
@@ -197,18 +190,7 @@ export function ChangePhoneForm({ currentPhone }: { currentPhone: string | null 
             <label htmlFor="new_phone" className="label">
               {t("ui.security.new_phone_label")}
             </label>
-            <input
-              id="new_phone"
-              name="new_phone"
-              type="tel"
-              dir="ltr"
-              inputMode="tel"
-              autoComplete="tel"
-              required
-              placeholder="98 124 111"
-              defaultValue={state.newPhone}
-              className="field text-left"
-            />
+            <PhoneField id="new_phone" name="new_phone" required placeholder="98 124 111" defaultValue={state.newPhone} />
             {currentPhone ? (
               <p className="mt-2 text-caption text-muted">
                 {withPhone(t("ui.security.current_phone_note", { phone: SLOT }), currentPhone, locale)}
@@ -219,14 +201,11 @@ export function ChangePhoneForm({ currentPhone }: { currentPhone: string | null 
             <label htmlFor="phone_current_password" className="label">
               {t("ui.security.phone_password_label")}
             </label>
-            <input
+            <PasswordField
               id="phone_current_password"
               name="phone_current_password"
-              type="password"
-              dir="ltr"
               autoComplete="current-password"
               required
-              className="field text-left"
             />
             <p className="mt-2 text-caption text-muted">{t("ui.security.phone_password_hint")}</p>
           </div>

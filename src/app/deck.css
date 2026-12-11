@@ -1,0 +1,2673 @@
+/* =================================================================================================
+ * THE DECK — a form asked one slide at a time, each slide exactly one screen.
+ *
+ * Owner, 2026-12-11, of the calculator: «redesign the form completely … compact: i want every single
+ * slide to fit on screen, no scrolling, and if necessary reduce questions per slide and create new
+ * slides … the auto next removed, they need to hit next simply … remove the footer from the form …
+ * better popup design, cleaner, don't affect the height of the page, more visible, and if there is any
+ * missing or wrong typing show it like "it's here, fix it"».
+ *
+ * WHAT MAKES A SLIDE FIT, AT ANY SIZE. The stage is as tall as the window has left under the header
+ * (`--dk-top`, measured by deck.tsx) and above the phone's tab bar. Inside it only ONE row is elastic:
+ * the answers. The bar at the top, the question and the bar at the foot take what they need; the answers
+ * take the rest, and their grid shares that rest between its rows (`minmax(0, 1fr)`), so six answers on a
+ * short phone are six short rows and on a tall one six comfortable ones — never a seventh row below the
+ * fold. A tile that is squeezed drops its second line before it drops a pixel of its name (the container
+ * queries on `.dk-body`).
+ *
+ * NOTHING ELSE ON THE SCREEN: no footer, and on a phone no floating bell or assistant — the bar at the
+ * foot is where a thumb goes, and two circles standing on its ends were covering «next».
+ *
+ * WHAT MOVES. A slide enters from the side it comes from (forward or back); its answers arrive one after
+ * the other; a chosen answer fills and its tick springs in; the way forward lights when the slide has its
+ * answer; a missing or wrong answer shakes once and a bubble points at it. Transforms and opacity only.
+ *
+ * `dk-` everywhere: these names are the deck's. The calculator (/start) and the request form (/register)
+ * are its two users.
+ * ============================================================================================== */
+
+.dk {
+  --dk-ink: #12331d;
+  --dk-forest: #1f4a2c;
+  --dk-forest-deep: #173b21;
+  --dk-leaf: #3f8f3a;
+  --dk-leaf-soft: #e6f0df;
+  --dk-gold: #c9a646;
+  --dk-gold-bright: #d6b04a;
+  --dk-gold-deep: #9a7420;
+  --dk-cream: #faf6ea;
+  --dk-muted: #4c5a50;
+  --dk-line: rgb(20 57 31 / 0.14);
+  --dk-danger: #b3261e;
+  --dk-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dk-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* What stands above the stage in the document: the site's header, a preview banner. deck.tsx measures it
+     before the first paint; the value here is the header's own height, for the server's render. */
+  --dk-top: 6.25rem;
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: calc(100svh - var(--dk-top));
+  block-size: calc(100dvh - var(--dk-top));
+  min-block-size: 31rem;
+  padding: 0.25rem clamp(1rem, 4vw, 5rem) clamp(0.75rem, 2.2svh, 1.5rem);
+  color: var(--dk-ink);
+}
+
+/* A WINDOW MUCH TALLER THAN IT IS WIDE: a tablet held upright. It is shown the desktop page at 1280px
+   (src/components/site/tablet-viewport.tsx), which makes its window 1280 by 1840, and a stage that filled
+   that floated the panel in the middle of a screen of bare paper. Held to 4:3 the panel stands under the
+   header, exactly where a tablet on its side shows it. No screen wider than 4:3 is touched by this. */
+@media (width >= 62rem) {
+  .dk {
+    max-block-size: calc(75vw - var(--dk-top));
+  }
+}
+
+/* The form is the page: the site's footer leaves it (from 48rem — it is not drawn on a phone at all). */
+body:has([data-deck]) footer {
+  display: none;
+}
+
+.dk-panel {
+  display: grid;
+  flex: 1;
+  inline-size: 100%;
+  max-inline-size: 70rem;
+  min-inline-size: 0;
+  block-size: 100%;
+  /* A window taller than a slide needs: the card stops growing and stands in the middle of it. */
+  max-block-size: 44rem;
+  min-block-size: 0;
+  margin-inline: auto;
+  overflow: clip;
+  border-radius: clamp(1.25rem, 2.4vw, 2rem);
+  background: linear-gradient(180deg, #fffdf7, var(--dk-cream));
+  box-shadow:
+    0 50px 80px -50px rgb(16 44 22 / 0.55),
+    0 2px 0 rgb(255 255 255 / 0.9) inset,
+    0 0 0 1px rgb(20 57 31 / 0.07);
+  animation: dk-rise 0.6s var(--dk-ease) both;
+}
+
+/* ---- THE PICTURE SIDE (from 62rem): the grove, what this slide is about, and the project so far ---- */
+.dk-art {
+  display: none;
+}
+@media (width >= 62rem) {
+  .dk-panel {
+    grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
+  }
+  .dk-art {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.4rem, 1.2svh, 0.8rem);
+    min-block-size: 0;
+    padding: clamp(0.8rem, 2svh, 1.25rem) 1rem clamp(0.8rem, 2svh, 1.1rem);
+    overflow: clip;
+    background:
+      linear-gradient(180deg, rgb(13 44 24 / 0.5), rgb(13 44 24 / 0.72) 34%, rgb(11 38 20 / 0.95)),
+      url("/hero/grove2.webp") 50% 30% / cover no-repeat,
+      #173b21;
+    color: #fff;
+  }
+}
+.dk-art__badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.22rem 0.7rem;
+  border: 1px solid rgb(214 176 74 / 0.5);
+  border-radius: 99px;
+  background: rgb(214 176 74 / 0.16);
+  color: #f3e3b0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.dk-art__badge::before {
+  inline-size: 0.4rem;
+  block-size: 0.4rem;
+  border-radius: 50%;
+  background: var(--dk-gold-bright);
+  content: "";
+}
+/* The picture is the part of this side that gives way: when the list of answers is long or the window is
+   short, the object gets smaller before a single line of the list is cut. */
+.dk-art__stage {
+  position: relative;
+  flex: 0 1000 clamp(5rem, 18svh, 9.5rem);
+  min-block-size: 3.25rem;
+}
+/* A glow behind the object. `closest-side`: it reaches full transparency exactly at its own edge — as a
+   `circle` in a wide box it was cut by that box into a hard pale oval under every picture. */
+.dk-art__halo {
+  position: absolute;
+  inset: -12% 8%;
+  background: radial-gradient(closest-side, rgb(255 240 190 / 0.3), rgb(255 240 190 / 0.1) 55%, transparent);
+  animation: dk-breathe 6s ease-in-out infinite;
+}
+.dk-art__pic {
+  position: absolute;
+  inset: 0;
+  block-size: 100%;
+  inline-size: auto;
+  max-inline-size: 78%;
+  margin: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 18px 16px rgb(4 20 9 / 0.45));
+  animation: dk-pic 0.7s var(--dk-spring) both;
+}
+
+/* the project so far: every slide, its answer once it has one, and a way back to it */
+.dk-thread {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 0.05rem;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+.dk-thread__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  inline-size: 100%;
+  min-block-size: 0;
+  padding: clamp(0.08rem, 0.4svh, 0.3rem) 0.4rem;
+  border: 0;
+  border-radius: 0.7rem;
+  background: none;
+  color: rgb(255 255 255 / 0.62);
+  font: inherit;
+  text-align: start;
+}
+button.dk-thread__row {
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+button.dk-thread__row:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+button.dk-thread__row:focus-visible {
+  outline: 2px solid var(--dk-gold-bright);
+  outline-offset: 1px;
+}
+.dk-thread__dot {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.2rem;
+  block-size: 1.2rem;
+  border: 1.5px solid rgb(255 255 255 / 0.4);
+  border-radius: 50%;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.dk-thread__dot .ico {
+  inline-size: 0.62rem;
+  block-size: 0.62rem;
+}
+.dk-thread__words {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-inline-size: 0;
+}
+.dk-thread__name {
+  overflow: hidden;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dk-thread__value {
+  flex: none;
+  max-inline-size: 55%;
+  overflow: hidden;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dk-thread__row[data-state="done"] {
+  color: rgb(255 255 255 / 0.82);
+}
+.dk-thread__row[data-state="done"] .dk-thread__dot {
+  border-color: var(--dk-gold-bright);
+  background: var(--dk-gold-bright);
+  color: var(--dk-forest-deep);
+}
+.dk-thread__row[data-state="now"] {
+  background: rgb(255 255 255 / 0.13);
+  color: #fff;
+}
+.dk-thread__row[data-state="now"] .dk-thread__dot {
+  border-color: #fff;
+  background: #fff;
+  color: var(--dk-forest-deep);
+}
+.dk-thread__row[data-state="now"] .dk-thread__name {
+  font-weight: 700;
+}
+
+/* the figure that follows every answer, on glass at the foot of the picture side */
+.dk-quote {
+  position: relative;
+  flex: none;
+  padding: 0.65rem 0.8rem 0.6rem;
+  border: 1px dashed rgb(214 176 74 / 0.6);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.1);
+}
+.dk-quote__label {
+  display: block;
+  color: rgb(255 255 255 / 0.75);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+.dk-quote__figure {
+  display: block;
+  color: #fff;
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: clamp(1.25rem, 3.2svh, 1.6rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.dk-quote__day {
+  display: inline-block;
+  margin-block-start: 0.2rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 99px;
+  background: rgb(214 176 74 / 0.22);
+  color: #f3e3b0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.dk-quote__note {
+  display: -webkit-box;
+  margin: 0.35rem 0 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: rgb(255 255 255 / 0.66);
+  font-size: 0.66rem;
+  line-height: 1.55;
+}
+.dk-quote[data-busy] .dk-quote__figure {
+  opacity: 0.35;
+}
+.dk-quote__figure[data-fresh] {
+  animation: dk-figure 0.5s var(--dk-ease) both;
+}
+
+/* ---- THE SLIDE SIDE ------------------------------------------------------------------------------ */
+.dk-main {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: clamp(0.7rem, 2svh, 1.35rem) clamp(1rem, 2.6vw, 2.25rem) clamp(0.7rem, 1.8svh, 1.2rem);
+}
+
+/* the bar at the top: where you are */
+.dk-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+}
+.dk-top__home,
+.dk-top__title {
+  display: none;
+}
+.dk-top__count {
+  flex: none;
+  color: var(--dk-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1;
+}
+.dk-top__count--short {
+  display: none;
+}
+.dk-rail {
+  display: flex;
+  flex: 1;
+  gap: 0.25rem;
+}
+.dk-rail > i {
+  position: relative;
+  flex: 1;
+  block-size: 0.3rem;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--dk-line);
+}
+.dk-rail > i::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--dk-leaf), #6aa843);
+  content: "";
+  transform: scaleX(0);
+  transform-origin: 100% 50%;
+  transition: transform 0.5s var(--dk-ease);
+}
+.dk-rail:dir(ltr) > i::after {
+  transform-origin: 0 50%;
+}
+.dk-rail > i[data-on]::after {
+  transform: scaleX(1);
+}
+
+/* the slide: the question, then the answers — the one elastic row of the stage */
+.dk-slide {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  animation: dk-in 0.45s var(--dk-ease) both;
+}
+.dk-slide[data-dir="-1"] {
+  animation-name: dk-in-back;
+}
+.dk-slide:dir(ltr) {
+  animation-name: dk-in-back;
+}
+.dk-slide[data-dir="-1"]:dir(ltr) {
+  animation-name: dk-in;
+}
+.dk-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: clamp(0.55rem, 2svh, 1.2rem) clamp(0.5rem, 1.7svh, 1rem);
+}
+.dk-head__words {
+  flex: 1;
+  min-inline-size: 0;
+}
+/* Below 62rem the picture side is not drawn, so the object this slide is about stands beside its question. */
+.dk-head__pic {
+  flex: none;
+  inline-size: clamp(3.4rem, 17vw, 4.6rem);
+  block-size: clamp(3.4rem, 17vw, 4.6rem);
+  object-fit: contain;
+  filter: drop-shadow(0 10px 9px rgb(16 44 22 / 0.22));
+  animation: dk-pic 0.7s var(--dk-spring) both;
+}
+@media (width >= 62rem) {
+  .dk-head__pic {
+    display: none;
+  }
+}
+.dk-title {
+  margin: 0;
+  outline: none;
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: clamp(1.3rem, 0.95rem + 1.5vw, 1.9rem);
+  font-weight: 800;
+  line-height: 1.32;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+/* The title takes focus when a slide opens, so a reader hears the new question; it is not a control. */
+.dk-title:focus,
+.dk-title:focus-visible {
+  outline: none;
+}
+.dk-title [data-bi-fr] {
+  margin-block-start: 0.1rem;
+  color: var(--dk-muted);
+  font-family: var(--font-sans);
+  font-size: 0.5em;
+  font-weight: 500;
+  text-align: end; /* an LTR block on an RTL page: its "end" is the Arabic line's own side */
+}
+.dk-hint {
+  display: -webkit-box;
+  max-inline-size: 42rem;
+  margin: 0.3rem 0 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  color: var(--dk-muted);
+  font-size: clamp(0.82rem, 0.74rem + 0.3vw, 0.95rem);
+  line-height: 1.65;
+}
+.dk-hint [data-bi-fr] {
+  display: none; /* the question keeps both languages; its second sentence has no room for two */
+}
+.dk-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  container: dk-body / size;
+}
+.dk-body > fieldset {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* ---- THE ANSWERS ---------------------------------------------------------------------------------- */
+/* A grid whose rows share the height it is given, up to a comfortable size each (`--row`). `--r1`…`--r5`
+   are the number of rows the list makes in one to five columns: deck.tsx writes them, the breakpoints
+   below choose which one is true. */
+.dk-grid {
+  --cols: 1;
+  --rows: var(--r1);
+  --row: 5.25rem;
+  --gap: clamp(0.35rem, 1.3cqh, 0.6rem);
+  position: relative;
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--gap);
+  block-size: 100%;
+  max-block-size: calc(var(--rows) * var(--row) + (var(--rows) - 1) * var(--gap));
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dk-grid > li {
+  min-inline-size: 0;
+  min-block-size: 0;
+  animation: dk-pop 0.5s var(--dk-ease) both;
+}
+.dk-grid > li:nth-child(2) { animation-delay: 40ms; }
+.dk-grid > li:nth-child(3) { animation-delay: 80ms; }
+.dk-grid > li:nth-child(4) { animation-delay: 120ms; }
+.dk-grid > li:nth-child(5) { animation-delay: 160ms; }
+.dk-grid > li:nth-child(6) { animation-delay: 200ms; }
+.dk-grid > li:nth-child(7) { animation-delay: 240ms; }
+.dk-grid > li:nth-child(8) { animation-delay: 280ms; }
+.dk-grid > li:nth-child(n + 9) { animation-delay: 320ms; }
+
+.dk-grid[data-cols~="p2"] { --cols: 2; --rows: var(--r2); }
+.dk-grid[data-cols~="p3"] { --cols: 3; --rows: var(--r3); }
+.dk-grid[data-cols~="p4"] { --cols: 4; --rows: var(--r4); }
+@media (width >= 40rem) {
+  .dk-grid[data-cols~="s2"] { --cols: 2; --rows: var(--r2); }
+  .dk-grid[data-cols~="s3"] { --cols: 3; --rows: var(--r3); }
+  .dk-grid[data-cols~="s4"] { --cols: 4; --rows: var(--r4); }
+  .dk-grid[data-cols~="s5"] { --cols: 5; --rows: var(--r5); }
+}
+@media (width >= 62rem) {
+  .dk-grid[data-cols~="l2"] { --cols: 2; --rows: var(--r2); }
+  .dk-grid[data-cols~="l3"] { --cols: 3; --rows: var(--r3); }
+  .dk-grid[data-cols~="l4"] { --cols: 4; --rows: var(--r4); }
+  .dk-grid[data-cols~="l5"] { --cols: 5; --rows: var(--r5); }
+}
+/* The odd one out of a two-column phone grid takes the whole last row rather than half of it. */
+@media (width < 40rem) {
+  .dk-grid > li[data-wide] {
+    grid-column: 1 / -1;
+  }
+}
+
+/* one answer */
+.dk-opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  box-sizing: border-box;
+  block-size: 100%;
+  min-block-size: 0;
+  padding: 0.4rem 0.8rem;
+  overflow: hidden;
+  border: 1.5px solid var(--dk-line);
+  border-radius: 1.05rem;
+  background: #fff;
+  box-shadow: 0 10px 22px -20px rgb(16 44 22 / 0.6);
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    color 0.2s,
+    translate 0.25s var(--dk-ease),
+    box-shadow 0.25s var(--dk-ease);
+}
+.dk-opt > input[type="radio"],
+.dk-opt > input[type="checkbox"] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .dk-opt:hover {
+    border-color: var(--dk-leaf);
+    translate: 0 -2px;
+    box-shadow: 0 16px 26px -18px rgb(16 44 22 / 0.6);
+  }
+}
+.dk-opt:active {
+  translate: 0 1px;
+}
+.dk-opt:has(input:focus-visible) {
+  outline: 2px solid var(--dk-gold-bright);
+  outline-offset: 2px;
+}
+.dk-opt:has(input:checked) {
+  border-color: var(--dk-forest-deep);
+  background: linear-gradient(180deg, #25572f, var(--dk-forest-deep));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 16px 26px -16px rgb(20 60 30 / 0.85);
+  color: #fff;
+}
+/* the picture of an answer */
+.dk-opt__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 0.85rem;
+  background: var(--dk-leaf-soft);
+  color: var(--dk-forest);
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.dk-opt__mark > .ico {
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+}
+.dk-opt__mark > img {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.dk-opt:has(input:checked) .dk-opt__mark {
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+}
+.dk-opt__words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-inline-size: 0;
+}
+.dk-opt__name {
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: clamp(0.92rem, 0.84rem + 0.3vw, 1.05rem);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.dk-opt__name [data-bi-fr] {
+  text-align: end;
+  color: var(--dk-muted);
+  font-family: var(--font-sans);
+  font-size: 0.72em;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.dk-opt__line {
+  display: -webkit-box;
+  margin-block-start: 0.1rem;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--dk-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.dk-opt:has(input:checked) .dk-opt__line,
+.dk-opt:has(input:checked) [data-bi-fr],
+.dk-opt:has(input:checked) .dk-opt__sub {
+  color: rgb(255 255 255 / 0.78);
+}
+/* the tick: it is there from the start, so a chosen answer never reflows its row */
+.dk-opt__tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+  border: 1.5px solid var(--dk-line);
+  border-radius: 50%;
+  color: transparent;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+.dk-opt__tick > .ico {
+  inline-size: 0.7rem;
+  block-size: 0.7rem;
+  scale: 0;
+}
+.dk-opt:has(input:checked) .dk-opt__tick {
+  border-color: var(--dk-gold-bright);
+  background: var(--dk-gold-bright);
+  color: var(--dk-forest-deep);
+}
+.dk-opt:has(input:checked) .dk-opt__tick > .ico {
+  scale: 1;
+  transition: scale 0.35s var(--dk-spring);
+}
+
+/* an answer that is a small tile: a count, an area, a percentage — centred, the tick on its corner */
+.dk-opt--tile {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.1rem;
+  padding: 0.35rem 0.4rem;
+  text-align: center;
+}
+.dk-opt--tile .dk-opt__tick {
+  position: absolute;
+  inset-block-start: 0.35rem;
+  inset-inline-end: 0.35rem;
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  border-color: transparent;
+}
+.dk-opt__big {
+  flex: none;
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: clamp(1rem, 0.85rem + 0.7vw, 1.35rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.3;
+}
+/* A word with a tail below the line («اقترحولي») would touch its French twin; a tile with no tree mark
+   above it has the room to keep them apart. */
+.dk-opt--tile:not(:has(.dk-opt__tree)) .dk-opt__big [data-bi-fr] {
+  margin-block-start: 0.3em;
+}
+.dk-opt__big [data-bi-fr],
+.dk-opt--tile [data-bi-fr] {
+  text-align: center;
+}
+.dk-opt__big [data-bi-fr] {
+  color: var(--dk-muted);
+  font-family: var(--font-sans);
+  font-size: 0.6em;
+  font-weight: 500;
+}
+.dk-opt__sub {
+  display: block;
+  flex: none;
+  overflow: hidden;
+  color: var(--dk-muted);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.7;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-inline-size: 100%;
+}
+.dk-opt__tree {
+  color: var(--dk-leaf);
+  line-height: 0;
+}
+.dk-opt:has(input:checked) .dk-opt__tree {
+  color: var(--dk-gold-bright);
+}
+
+/* When the answers are squeezed, a tile gives up its second line first, then its picture's size. */
+@container dk-body (height < 23rem) {
+  .dk-opt__line {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+  .dk-opt--tile .dk-opt__tree {
+    display: none;
+  }
+  /* a tile with a caption keeps the caption and its figure; the third line goes */
+  .dk-opt--tile .dk-opt__cap ~ .dk-opt__sub {
+    display: none;
+  }
+}
+@container dk-body (height < 18rem) {
+  .dk-opt__line,
+  .dk-opt--tile .dk-opt__sub--extra {
+    display: none;
+  }
+  .dk-opt {
+    padding-block: 0.2rem;
+  }
+  .dk-opt__mark {
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: 0.7rem;
+  }
+}
+
+/* a typed answer inside the slide */
+.dk-field {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  margin-block-start: var(--gap, 0.5rem);
+  padding: 0.5rem 0.8rem;
+  border: 1.5px solid var(--dk-line);
+  border-radius: 1.05rem;
+  background: #fff;
+  transition: border-color 0.2s;
+}
+.dk-field[data-on] {
+  border-color: var(--dk-forest-deep);
+  box-shadow: 0 0 0 3px rgb(31 74 44 / 0.12);
+}
+.dk-field__label {
+  flex: 1;
+  min-inline-size: 0;
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.dk-field__label small {
+  display: block;
+  color: var(--dk-muted);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+.dk-input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: 0.45rem 0.85rem;
+  border: 1.5px solid var(--dk-line);
+  border-radius: 0.85rem;
+  background: #fff;
+  color: var(--dk-ink);
+  font: inherit;
+  font-size: 1rem; /* 16px: below it iOS zooms on focus */
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.dk-input::placeholder {
+  color: #9aa39b;
+}
+.dk-input:focus {
+  outline: none;
+  border-color: var(--dk-forest);
+  box-shadow: 0 0 0 3px rgb(31 74 44 / 0.16);
+}
+.dk-input--num {
+  inline-size: 8.5rem;
+  flex: none;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+/* ---- «IT IS HERE»: a missing or wrong answer ------------------------------------------------------- */
+/* The thing that is wrong wears a red ring and shakes once; the bubble stands on it and says what to do.
+   Both are laid OVER the slide: nothing moves to make room for them. */
+[data-dk-bad] {
+  animation: dk-shake 0.45s both;
+}
+.dk-grid[data-dk-bad] > li > .dk-opt,
+.dk-field[data-dk-bad],
+.dk-input[data-dk-bad],
+[data-dk-bad] > .dk-input,
+[data-dk-bad] > .field {
+  border-color: var(--dk-danger);
+  box-shadow: 0 0 0 3px rgb(179 38 30 / 0.14);
+}
+.dk-tip {
+  position: absolute;
+  z-index: 6;
+  inset-block-end: calc(100% + 0.55rem);
+  inset-inline-start: 0.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  inline-size: max-content;
+  max-inline-size: min(24rem, calc(100% - 1.2rem));
+  margin: 0;
+  padding: 0.45rem 0.8rem 0.45rem 0.7rem;
+  border-radius: 0.85rem;
+  background: var(--dk-danger);
+  box-shadow:
+    0 16px 30px -14px rgb(120 20 16 / 0.85),
+    0 0 0 3px rgb(255 255 255 / 0.9);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.5;
+  pointer-events: none;
+  transform-origin: 1.5rem 100%;
+  animation: dk-tip 0.45s var(--dk-spring) both;
+}
+.dk-tip:dir(rtl) {
+  transform-origin: calc(100% - 1.5rem) 100%;
+}
+.dk-tip::before {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--dk-danger);
+  font-size: 0.78rem;
+  font-weight: 900;
+  line-height: 1;
+  content: "!";
+}
+.dk-tip::after {
+  position: absolute;
+  inset-block-end: -0.3rem;
+  inset-inline-start: 1.1rem;
+  inline-size: 0.7rem;
+  block-size: 0.7rem;
+  border-radius: 0.12rem;
+  background: var(--dk-danger);
+  content: "";
+  rotate: 45deg;
+}
+/* Under the thing instead of over it — a field at the top of a slide has no room above. */
+.dk-tip[data-at="below"] {
+  inset-block: calc(100% + 0.55rem) auto;
+  transform-origin: 1.5rem 0;
+}
+.dk-tip[data-at="below"]:dir(rtl) {
+  transform-origin: calc(100% - 1.5rem) 0;
+}
+.dk-tip[data-at="below"]::after {
+  inset-block: -0.3rem auto;
+}
+/* On a list of answers: just above the list, over the hint it stands in for, pointing down at the answers. */
+.dk-tip[data-at="answers"] {
+  inset-block-end: calc(100% + 0.2rem);
+}
+
+/* ---- SLIDES THAT ARE NOT A LIST OF ANSWERS ---------------------------------------------------------- */
+/* a caption over a tile's figure: the name of a spacing class */
+.dk-opt__cap {
+  display: block;
+  flex: none; /* a clipped line in a column would otherwise be squeezed to nothing before its neighbours */
+  max-inline-size: 100%;
+  overflow: hidden;
+  color: var(--dk-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.7;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dk-opt__cap--strong {
+  color: inherit;
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 700;
+  white-space: normal;
+}
+.dk-opt:has(input:checked) .dk-opt__cap {
+  color: rgb(255 255 255 / 0.8);
+}
+.dk-opt:has(input:checked) .dk-opt__cap--strong {
+  color: #fff;
+}
+
+/* THE TREE'S NAME: the field, and under it the certificate filling in as it is typed */
+.dk-cert {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: clamp(0.5rem, 2cqh, 0.85rem);
+  inline-size: 100%;
+  max-inline-size: 34rem;
+  min-block-size: 0;
+  margin-inline: auto;
+}
+.dk-cert > .dk-input {
+  flex: none;
+  min-block-size: 3rem;
+  text-align: center;
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.dk-cert > .dk-input::placeholder {
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+.dk-cert__card {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-block-size: 0;
+  padding: clamp(0.7rem, 3cqh, 1.25rem) 1.25rem;
+  overflow: hidden;
+  border: 1.5px solid rgb(201 166 70 / 0.6);
+  border-radius: 1.2rem;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgb(214 176 74 / 0.16), transparent 60%),
+    linear-gradient(180deg, #fffdf6, #fbf4e1);
+  box-shadow: 0 22px 34px -28px rgb(90 66 10 / 0.7);
+  text-align: center;
+  animation: dk-pop 0.5s var(--dk-ease) both;
+}
+.dk-cert__card::before {
+  position: absolute;
+  inset: 0.4rem;
+  border: 1px dashed rgb(201 166 70 / 0.5);
+  border-radius: 0.9rem;
+  content: "";
+  pointer-events: none;
+}
+.dk-cert__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--dk-gold-deep);
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.dk-cert__title b {
+  padding: 0.05rem 0.5rem;
+  border-radius: 99px;
+  background: rgb(214 176 74 / 0.22);
+  color: var(--dk-forest);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.dk-cert__seal {
+  flex: 0 1 auto;
+  inline-size: auto;
+  block-size: clamp(2.75rem, 22cqh, 5.5rem);
+  min-block-size: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 10px rgb(90 66 10 / 0.25));
+}
+.dk-cert__name {
+  max-inline-size: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--dk-forest);
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: clamp(1.25rem, 0.9rem + 1.6vw, 1.85rem);
+  font-weight: 800;
+  line-height: 1.35;
+}
+.dk-cert__for {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.dk-cert__size {
+  margin: 0;
+  color: var(--dk-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.dk-cert__pending {
+  max-inline-size: 24rem;
+  margin: 0.4rem 0 0;
+  padding-block-start: 0.4rem;
+  border-block-start: 1px dashed rgb(201 166 70 / 0.55);
+  color: var(--dk-muted);
+  font-size: 0.72rem;
+  line-height: 1.55;
+}
+
+/* THE YEARS AHEAD: a line that draws itself, and on it the tree at each age — a seedling, a sapling, the
+   first fruit, a grown tree, the people who come after. Owner, 2026-12-11: «create a nice animation for
+   زيتونتك عبر السنين … something better, cleaner». No boxes: the line, the stations, the words. The line is
+   drawn once as the slide opens, each station arrives as the line reaches it, and a small light keeps
+   travelling the line afterwards — time passing. Upright on a phone, lying down from 40rem. */
+.dk-years {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: clamp(0.4rem, 1.6cqh, 0.8rem);
+  min-block-size: 0;
+}
+.dk-years__ask {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.3rem 0.45rem;
+  padding-inline-start: 0.85rem;
+  border: 1.5px solid var(--dk-line);
+  border-radius: 1.05rem;
+  background: #fff;
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.dk-years__ask > .dk-input {
+  inline-size: 4.5rem;
+  min-block-size: 2.5rem;
+}
+.dk-years__stage {
+  --dot: 3.1rem; /* the lane the stations stand in */
+  position: relative;
+  flex: 0 1 auto;
+  block-size: 100%;
+  max-block-size: calc(var(--n) * 5rem);
+  min-block-size: 0;
+}
+/* the line: from the first station's centre to the last one's */
+.dk-years__track {
+  position: absolute;
+  inset-block: calc(50% / var(--n));
+  inset-inline-start: calc(var(--dot) / 2 - 1.5px);
+  inline-size: 3px;
+  border-radius: 99px;
+  background: var(--dk-line);
+}
+.dk-years__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, var(--dk-leaf), #8fae3f 55%, var(--dk-gold-bright));
+  transform-origin: 50% 0;
+  animation: dk-draw-y 1.7s cubic-bezier(0.45, 0, 0.2, 1) 0.15s both;
+}
+.dk-years__spark {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  inline-size: 9px;
+  block-size: 9px;
+  margin: -4.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 2px var(--dk-gold-bright),
+    0 0 12px 3px rgb(214 176 74 / 0.75);
+  opacity: 0;
+  animation: dk-spark-y 5.5s cubic-bezier(0.45, 0, 0.55, 1) 2.2s infinite;
+}
+.dk-years__line {
+  position: relative;
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dk-years__line > li {
+  --at: calc(0.25s + var(--i) * 0.3s); /* when the line reaches this station */
+  display: grid;
+  grid-template-columns: var(--dot) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.7rem;
+  min-block-size: 0;
+}
+/* the station: the tree at that age, a little larger at each one */
+.dk-years__dot {
+  --size: calc(1.95rem + var(--p) * 1rem);
+  display: grid;
+  place-items: center;
+  place-self: center;
+  inline-size: var(--size);
+  block-size: var(--size);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 2.5px color-mix(in srgb, var(--dk-gold-bright) calc(var(--p) * 100%), var(--dk-leaf)),
+    0 8px 14px -8px rgb(16 44 22 / 0.55);
+  color: var(--dk-forest);
+  animation: dk-station 0.6s var(--dk-spring) var(--at) both;
+}
+.dk-years__dot > .ico {
+  inline-size: 56%;
+  block-size: 56%;
+}
+.dk-years__words {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-inline-size: 0;
+  animation: dk-words 0.5s var(--dk-ease) calc(var(--at) + 0.12s) both;
+}
+.dk-years__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+}
+.dk-years__year {
+  color: var(--dk-gold-deep);
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.5;
+}
+.dk-years__head b {
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.dk-years__words small {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--dk-muted);
+  font-size: 0.77rem;
+  line-height: 1.5;
+}
+.dk-years__age {
+  padding: 0.12rem 0.55rem;
+  border-radius: 99px;
+  background: rgb(214 176 74 / 0.28);
+  color: var(--dk-gold-deep);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  animation: dk-pop 0.4s var(--dk-spring) calc(var(--at) + 0.22s) both;
+}
+@media (width >= 40rem) {
+  .dk-years__stage[data-row] {
+    --dot: 4.4rem;
+    max-block-size: 15.5rem;
+  }
+  .dk-years__stage[data-row] .dk-years__track {
+    inset-block: calc(var(--dot) / 2 - 1.5px) auto;
+    inset-inline: calc(50% / var(--n));
+    inline-size: auto;
+    block-size: 3px;
+  }
+  .dk-years__stage[data-row] .dk-years__fill {
+    background: linear-gradient(90deg, var(--dk-leaf), #8fae3f 55%, var(--dk-gold-bright));
+    transform-origin: 0 50%;
+    animation-name: dk-draw-x;
+  }
+  .dk-years__stage[data-row]:dir(rtl) .dk-years__fill {
+    background: linear-gradient(270deg, var(--dk-leaf), #8fae3f 55%, var(--dk-gold-bright));
+    transform-origin: 100% 50%;
+  }
+  .dk-years__stage[data-row] .dk-years__spark {
+    inset-block-start: 50%;
+    inset-inline-start: 0;
+    animation-name: dk-spark-x;
+  }
+  .dk-years__stage[data-row] .dk-years__line {
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    grid-auto-rows: auto;
+    align-items: start;
+    block-size: auto;
+  }
+  .dk-years__stage[data-row] .dk-years__line > li {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--dot) auto auto;
+    justify-items: center;
+    gap: 0.35rem;
+    padding-inline: 0.35rem;
+    text-align: center;
+  }
+  .dk-years__stage[data-row] .dk-years__dot {
+    --size: calc(2.4rem + var(--p) * 1.8rem);
+  }
+  .dk-years__stage[data-row] .dk-years__head {
+    flex-direction: column;
+    align-items: center;
+  }
+  .dk-years__stage[data-row] .dk-years__words small {
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+  }
+}
+
+/* THE FIGURES: the one that leads, then every answer in a cell that opens its slide again */
+.dk-sum {
+  --gap: clamp(0.3rem, 1.3cqh, 0.55rem);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--gap);
+  min-block-size: 0;
+}
+.dk-sum__lead {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  padding: 0.5rem 0.9rem;
+  border: 1.5px dashed rgb(201 166 70 / 0.8);
+  border-radius: 1.05rem;
+  background: linear-gradient(180deg, #fffaf0, #fbf1d6);
+  animation: dk-pop 0.5s var(--dk-ease) both;
+}
+.dk-sum__label {
+  flex-basis: 100%;
+  color: var(--dk-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.dk-sum__figure {
+  color: var(--dk-forest-deep);
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: clamp(1.45rem, 1.05rem + 1.7vw, 2.15rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.dk-sum__figure [data-bi-fr] {
+  display: none; /* the same amount in other digits: said once */
+}
+.dk-sum__lead[data-busy] .dk-sum__figure,
+.dk-sum__cell[data-busy] dd {
+  opacity: 0.3;
+}
+.dk-sum__day {
+  padding: 0.12rem 0.6rem;
+  border-radius: 99px;
+  background: rgb(214 176 74 / 0.3);
+  color: var(--dk-gold-deep);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.dk-sum__small {
+  flex-basis: 100%;
+  color: var(--dk-muted);
+  font-size: 0.7rem;
+  line-height: 1.5;
+}
+.dk-sum__grid {
+  --cols: 2;
+  --rows: var(--r2);
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--gap);
+  block-size: 100%;
+  max-block-size: calc(var(--rows) * 3.5rem + (var(--rows) - 1) * var(--gap));
+  min-block-size: 0;
+  margin: 0;
+}
+@media (width >= 40rem) {
+  .dk-sum__grid {
+    --cols: 3;
+    --rows: var(--r3);
+  }
+}
+.dk-sum__cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0.15rem 0.7rem;
+  overflow: hidden;
+  border: 1px solid var(--dk-line);
+  border-radius: 0.85rem;
+  background: #fff;
+  transition: border-color 0.2s;
+  animation: dk-pop 0.45s var(--dk-ease) both;
+}
+.dk-sum__cell:nth-child(n + 3) { animation-delay: 50ms; }
+.dk-sum__cell:nth-child(n + 5) { animation-delay: 100ms; }
+.dk-sum__cell:nth-child(n + 7) { animation-delay: 150ms; }
+.dk-sum__cell:nth-child(n + 9) { animation-delay: 200ms; }
+.dk-sum__cell:has(button) {
+  padding-inline-end: 1.9rem;
+}
+.dk-sum__cell dt {
+  overflow: hidden;
+  color: var(--dk-muted);
+  font-size: 0.68rem;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dk-sum__cell dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.dk-sum__cell dd > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dk-sum__cell dd small {
+  overflow: hidden;
+  color: var(--dk-muted);
+  font-size: 0.64rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dk-sum__cell button {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: var(--dk-leaf);
+  cursor: pointer;
+}
+.dk-sum__cell button > .ico {
+  inline-size: 0.85rem;
+  block-size: 0.85rem;
+}
+.dk-sum__cell button:focus-visible {
+  outline: 2px solid var(--dk-gold-bright);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .dk-sum__cell:has(button:hover) {
+    border-color: var(--dk-leaf);
+  }
+}
+.dk-sum__notice {
+  flex: none;
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.75rem;
+  background: rgb(214 176 74 / 0.18);
+  color: var(--dk-gold-deep);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* The same slides on a short screen: every part gives up its second line before it gives up its first. */
+@container dk-body (height < 21rem) {
+  .dk-cert__pending,
+  .dk-years__stage:not([data-row]) .dk-years__words small,
+  .dk-sum__cell dd small,
+  .dk-sum__small {
+    display: none;
+  }
+  .dk-sum__lead {
+    padding-block: 0.3rem;
+  }
+  .dk-sum__label {
+    flex-basis: auto;
+    flex: 1;
+  }
+}
+@container dk-body (height < 15rem) {
+  .dk-cert__seal {
+    display: none;
+  }
+  .dk-sum__cell {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+  .dk-sum__cell dt {
+    flex: 0 1 auto;
+  }
+  .dk-sum__cell dd {
+    flex: none;
+    max-inline-size: 60%;
+    font-size: 0.78rem;
+  }
+}
+
+/* ---- THE REQUEST FORM'S OWN PIECES (/register) --------------------------------------------------------
+   The same slides, asked of a person instead of a project: a name and a number to type, a switch, twenty-four
+   places to pick among, a yes or a no. Every piece shares the slide's height the way the answers do, and none
+   of them makes room for an error: the bubble stands on the label's own line, where nothing else is. */
+.dk-stack {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: clamp(0.4rem, 2cqh, 0.85rem);
+  min-block-size: 0;
+}
+.dk-form {
+  --box: clamp(2.9rem, 10cqh, 3.3rem);
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(0.5rem, 3cqh, 1.1rem) 0.9rem;
+}
+@media (width >= 40rem) {
+  .dk-form[data-two] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dk-form > [data-wide] {
+    grid-column: 1 / -1;
+  }
+}
+/* one typed answer: its name, then the box */
+.dk-f {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+.dk-f__label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.dk-f__label small {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--dk-muted);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dk-f__box {
+  position: relative;
+  display: block;
+}
+/* the field's picture, where the reader's line begins */
+.dk-f__box > .ico {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 50%;
+  inset-inline-start: 0.9rem;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  color: var(--dk-leaf);
+  opacity: 0.7;
+  translate: 0 -50%;
+  pointer-events: none;
+  transition:
+    opacity 0.25s,
+    scale 0.35s var(--dk-ease),
+    color 0.2s;
+}
+.dk-f__box:focus-within > .ico {
+  opacity: 1;
+  scale: 1.14;
+}
+.dk-f__box .dk-input {
+  block-size: var(--box);
+  min-block-size: 0;
+  border-radius: 1rem;
+  font-weight: 600;
+}
+.dk-f__box:dir(rtl) .dk-input {
+  padding-right: 2.75rem;
+}
+.dk-f__box:dir(ltr) .dk-input {
+  padding-left: 2.75rem;
+}
+.dk-f[data-dk-bad] .dk-input {
+  border-color: var(--dk-danger);
+  box-shadow: 0 0 0 3px rgb(179 38 30 / 0.14);
+}
+.dk-f[data-dk-bad] .dk-f__box > .ico {
+  color: var(--dk-danger);
+  opacity: 1;
+}
+/* A second refusal shakes again: the same shake under a second name, so the animation starts over. */
+[data-dk-bad="b"] {
+  animation-name: dk-shake-b;
+}
+/* The bubble of a typed answer: on its label's line, at the far end of it, pointing down into the box. */
+.dk-tip[data-at="label"] {
+  inset-block-end: calc(var(--box, 3rem) + 0.4rem);
+  inset-inline: auto 0.15rem;
+  max-inline-size: 80%;
+  padding: 0.28rem 0.7rem 0.28rem 0.55rem;
+  font-size: 0.78rem;
+  transform-origin: calc(100% - 1.5rem) 100%;
+}
+.dk-tip[data-at="label"]:dir(rtl) {
+  transform-origin: 1.5rem 100%;
+}
+/* On the line just above a row of answers — the line their own small heading stands on. */
+.dk-tip[data-at="line"] {
+  inset-block-end: calc(100% - 0.15rem);
+  padding: 0.28rem 0.7rem 0.28rem 0.55rem;
+  font-size: 0.78rem;
+}
+.dk-near {
+  position: relative;
+}
+.dk-tip[data-at="label"]::after,
+.dk-tip[data-end]::after {
+  inset-inline: auto 1.1rem;
+}
+/* Over a group of answers on a slide with no hint: at the far end of the line, clear of the question. */
+.dk-tip[data-end] {
+  inset-inline: auto 0.4rem;
+  transform-origin: calc(100% - 1.5rem) 100%;
+}
+.dk-tip[data-end]:dir(rtl) {
+  transform-origin: 1.5rem 100%;
+}
+
+/* a yes-or-no that is a switch: «the same number», «I live abroad», «anywhere» */
+.dk-switch {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.7rem;
+  min-block-size: 3rem;
+  padding: 0.35rem 0.8rem;
+  border: 1.5px solid var(--dk-line);
+  border-radius: 1rem;
+  background: #fff;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+.dk-switch > input,
+.dk-chip > input,
+.dk-seg > label > input,
+.dk-consent > input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.dk-switch > .ico {
+  flex: none;
+  inline-size: 1.2rem;
+  block-size: 1.2rem;
+  color: var(--dk-leaf);
+}
+.dk-switch__words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+.dk-switch__words b {
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.dk-switch__words small {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--dk-muted);
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+.dk-switch__track {
+  position: relative;
+  flex: none;
+  inline-size: 2.6rem;
+  block-size: 1.5rem;
+  border-radius: 99px;
+  background: rgb(20 57 31 / 0.2);
+  transition: background-color 0.25s;
+}
+.dk-switch__track::after {
+  position: absolute;
+  inset-block-start: 0.15rem;
+  inset-inline-start: 0.15rem;
+  inline-size: 1.2rem;
+  block-size: 1.2rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 5px rgb(0 0 0 / 0.28);
+  content: "";
+  transition: translate 0.32s var(--dk-spring);
+}
+.dk-switch:has(input:checked) {
+  border-color: var(--dk-forest);
+  background: var(--dk-leaf-soft);
+}
+.dk-switch:has(input:checked) .dk-switch__track {
+  background: var(--dk-forest);
+}
+.dk-switch:has(input:checked) .dk-switch__track::after {
+  translate: 1.1rem 0;
+}
+.dk-switch:has(input:checked):dir(rtl) .dk-switch__track::after {
+  translate: -1.1rem 0;
+}
+.dk-switch:has(input:focus-visible),
+.dk-chip:has(input:focus-visible),
+.dk-seg > label:has(input:focus-visible),
+.dk-consent:has(input:focus-visible) {
+  outline: 2px solid var(--dk-gold-bright);
+  outline-offset: 2px;
+}
+
+/* Beside a typed answer the switch stands on the box's line, not on the label's. */
+.dk-form > .dk-switch {
+  align-self: end;
+  min-block-size: var(--box);
+}
+
+/* a word over a group of answers */
+.dk-legend {
+  flex: none;
+  margin: 0;
+  color: var(--dk-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+/* a group of answers and the bubble that may stand on it */
+.dk-pick {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+.dk-pick[data-fixed] {
+  flex: none;
+}
+
+/* the twenty-four places: every one on the screen at once, four abreast on a phone and six from there */
+.dk-chips {
+  --cols: 4;
+  --rows: var(--r4);
+  --gap: clamp(0.25rem, 1.3cqh, 0.45rem);
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--gap);
+  block-size: 100%;
+  max-block-size: calc(var(--rows) * 2.9rem + (var(--rows) - 1) * var(--gap));
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (width >= 40rem) {
+  .dk-chips {
+    --cols: 6;
+    --rows: var(--r6);
+  }
+}
+.dk-chips > li {
+  display: grid;
+  min-block-size: 0;
+  animation: dk-pop 0.4s var(--dk-ease) both;
+  animation-delay: calc(var(--i) * 12ms);
+}
+.dk-chip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0 0.25rem;
+  overflow: hidden;
+  border: 1.5px solid var(--dk-line);
+  border-radius: 0.8rem;
+  background: #fff;
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    color 0.2s,
+    scale 0.3s var(--dk-spring),
+    opacity 0.25s;
+}
+/* A name of two words («سيدي بوزيد», «Ben Arous») takes two lines before it loses a letter. */
+.dk-chip > span {
+  display: -webkit-box;
+  max-inline-size: 100%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  text-wrap: balance;
+}
+.dk-chip:has(input:checked),
+.dk-seg > label:has(input:checked) {
+  border-color: var(--dk-forest-deep);
+  background: linear-gradient(180deg, #2b6139, var(--dk-forest-deep));
+  box-shadow: 0 12px 18px -12px rgb(16 44 22 / 0.75);
+  color: #fff;
+}
+.dk-chip:active,
+.dk-seg > label:active {
+  scale: 0.96;
+}
+@media (hover: hover) {
+  .dk-chip:hover,
+  .dk-seg > label:hover,
+  .dk-switch:hover,
+  .dk-consent:hover {
+    border-color: var(--dk-leaf);
+  }
+}
+.dk-chips[data-dim] .dk-chip:not(:has(input:checked)) {
+  opacity: 0.5;
+}
+.dk-chips[data-dk-bad] .dk-chip,
+.dk-seg[data-dk-bad] > label {
+  border-color: var(--dk-danger);
+  box-shadow: 0 0 0 2px rgb(179 38 30 / 0.1);
+}
+
+/* two or three answers side by side: yes or no, a call or a message */
+.dk-seg {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.dk-seg > label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0 0.6rem;
+  border: 1.5px solid var(--dk-line);
+  border-radius: 0.9rem;
+  background: #fff;
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    color 0.2s,
+    scale 0.3s var(--dk-spring);
+}
+.dk-seg > label > .ico {
+  flex: none;
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+}
+.dk-seg > label > span {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (width < 40rem) {
+  .dk-seg[data-phone-two] {
+    --n: 2 !important;
+  }
+}
+/* answers that are a picture over a word: the ways of being reached */
+.dk-seg[data-tiles] > label {
+  flex-direction: column;
+  gap: 0.2rem;
+  min-block-size: clamp(3.4rem, 17cqh, 4.4rem);
+  padding: 0.3rem 0.3rem;
+}
+.dk-seg__marks {
+  display: flex;
+  gap: 0.3rem;
+}
+.dk-seg[data-tiles] .dk-seg__marks > .ico {
+  inline-size: 1.3rem;
+  block-size: 1.3rem;
+  color: var(--dk-leaf);
+}
+.dk-seg[data-tiles] > label:has(input:checked) .dk-seg__marks > .ico {
+  color: #fff;
+}
+.dk-seg[data-tiles] > label > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 0.84rem;
+  white-space: normal;
+}
+
+/* a question with its two answers beside it */
+.dk-asks {
+  display: grid;
+  flex: none;
+  gap: clamp(0.45rem, 2.4cqh, 0.9rem);
+}
+.dk-ask {
+  display: grid;
+  grid-template-areas:
+    "mark words"
+    "seg seg";
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.55rem 0.7rem;
+  min-inline-size: 0;
+  padding: clamp(0.5rem, 2.2cqh, 0.85rem) 0.8rem;
+  border: 1.5px solid var(--dk-line);
+  border-radius: 1.15rem;
+  background: #fff;
+  animation: dk-pop 0.45s var(--dk-ease) both;
+}
+.dk-ask + .dk-ask {
+  animation-delay: 70ms;
+}
+@media (width >= 40rem) {
+  .dk-ask {
+    grid-template-areas: "mark words seg";
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 16rem);
+  }
+}
+.dk-ask__mark {
+  display: grid;
+  grid-area: mark;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 0.85rem;
+  background: var(--dk-leaf-soft);
+  color: var(--dk-forest);
+}
+.dk-ask__mark > .ico {
+  inline-size: 1.3rem;
+  block-size: 1.3rem;
+}
+.dk-ask__words {
+  grid-area: words;
+  min-inline-size: 0;
+}
+.dk-ask__q {
+  display: block;
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.dk-ask__hint {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  color: var(--dk-muted);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+.dk-ask > .dk-seg {
+  grid-area: seg;
+}
+
+/* the agreement: one tap on the whole line */
+.dk-consent {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0.8rem;
+  border: 1.5px solid var(--dk-line);
+  border-radius: 1rem;
+  background: #fff;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.6;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+.dk-consent__box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border: 2px solid rgb(20 57 31 / 0.38);
+  border-radius: 0.45rem;
+  background: #fff;
+  color: #fff;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+.dk-consent__box > .ico {
+  inline-size: 0.85rem;
+  block-size: 0.85rem;
+  scale: 0;
+  transition: scale 0.32s var(--dk-spring);
+}
+.dk-consent:has(input:checked) {
+  border-color: var(--dk-forest);
+  background: var(--dk-leaf-soft);
+}
+.dk-consent:has(input:checked) .dk-consent__box {
+  border-color: var(--dk-forest);
+  background: var(--dk-forest);
+}
+.dk-consent:has(input:checked) .dk-consent__box > .ico {
+  scale: 1;
+}
+.dk-consent[data-dk-bad] {
+  border-color: var(--dk-danger);
+  box-shadow: 0 0 0 3px rgb(179 38 30 / 0.14);
+}
+.dk-consent[data-dk-bad] .dk-consent__box {
+  border-color: var(--dk-danger);
+}
+
+/* who is asking: a signed-in reader's own details, or one line offering to sign in */
+.dk-known {
+  flex: none;
+  margin-block-start: auto;
+  padding-block-start: 0.5rem;
+}
+.dk-known > p {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+.dk-known > div {
+  padding: 0.5rem 0.8rem;
+  border-radius: 1rem;
+  font-size: 0.8rem;
+}
+.dk-known > div p {
+  margin-block-start: 0.1rem;
+}
+
+/* the way back to the calculator, at the foot of the picture side */
+.dk-quote__edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-block-start: 0.45rem;
+  color: #f3e3b0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.dk-quote__edit > .ico {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+}
+.dk-tray--note {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 0.45rem;
+}
+.dk-tray--note > .ico {
+  flex: none;
+  inline-size: 0.9rem;
+  block-size: 0.9rem;
+  color: var(--dk-gold-deep);
+}
+.dk-tray--note > .dk-tray__label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+}
+/* A review is read, not glanced at: an answer takes a second line before it is cut («ملكية زيتون وأرض»,
+   two places to invest in). The calculator's figures stay on one line — they are numbers. */
+.dk-sum__grid[data-wrap] {
+  max-block-size: calc(var(--rows) * 4.1rem + (var(--rows) - 1) * var(--gap));
+}
+.dk-sum__grid[data-wrap] dd > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+/* The same pieces on a short screen: second lines go first. */
+@container dk-body (height < 23rem) {
+  .dk-sum__grid[data-wrap] dd > span {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+}
+@container dk-body (height < 19rem) {
+  .dk-switch__words small,
+  .dk-ask__hint,
+  .dk-known > p,
+  .dk-known > div p.text-muted {
+    display: none;
+  }
+  .dk-switch {
+    min-block-size: 2.6rem;
+    padding-block: 0.2rem;
+  }
+  .dk-seg > label {
+    min-block-size: 2.45rem;
+  }
+  .dk-ask__mark {
+    inline-size: 2.1rem;
+    block-size: 2.1rem;
+  }
+  .dk-chip {
+    font-size: 0.78rem;
+  }
+  .dk-consent {
+    padding-block: 0.35rem;
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+}
+@container dk-body (height < 14rem) {
+  .dk-known {
+    display: none;
+  }
+  .dk-f__label {
+    font-size: 0.8rem;
+  }
+}
+
+/* While the form is on its way: the stage, already standing, with pale bars where the words will be. */
+.dk-skel {
+  display: block;
+  flex: none;
+  border-radius: 0.8rem;
+  background: linear-gradient(100deg, rgb(20 57 31 / 0.07) 30%, rgb(20 57 31 / 0.14) 50%, rgb(20 57 31 / 0.07) 70%) 0 0 / 250% 100%;
+  animation: dk-busy 1.3s linear infinite;
+}
+.dk-skel[data-as="rail"] {
+  block-size: 0.4rem;
+  border-radius: 99px;
+}
+.dk-skel[data-as="title"] {
+  inline-size: 52%;
+  block-size: 2.2rem;
+  margin-block-start: 1.5rem;
+}
+.dk-skel[data-as="line"] {
+  inline-size: 74%;
+  block-size: 0.85rem;
+  margin-block-start: 0.7rem;
+}
+.dk-skel[data-as="field"] {
+  block-size: 3.1rem;
+  margin-block-start: 0.9rem;
+}
+.dk-skel[data-as="next"] {
+  inline-size: 11rem;
+  block-size: 3rem;
+  margin-inline-start: auto;
+  border-radius: 99px;
+}
+
+/* ---- THE BAR AT THE FOOT: back, and the one way forward ---------------------------------------------- */
+.dk-tray {
+  display: none;
+}
+.dk-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.6rem;
+  padding-block-start: clamp(0.55rem, 1.6svh, 1rem);
+}
+.dk-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-block-size: 3rem;
+  padding: 0 1.1rem;
+  border: 1.5px solid var(--dk-line);
+  border-radius: 99px;
+  background: #fff;
+  color: var(--dk-forest);
+  font: inherit;
+  font-size: 0.93rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    translate 0.25s var(--dk-ease);
+}
+.dk-back > .ico {
+  inline-size: 1rem;
+  block-size: 1rem;
+  scale: -1 1; /* the arrow file points left: back, on the Arabic site, is to the right */
+}
+.dk-back:dir(ltr) > .ico {
+  scale: 1 1;
+}
+@media (hover: hover) {
+  .dk-back:hover {
+    border-color: var(--dk-forest);
+  }
+}
+.dk-back:focus-visible,
+.dk-next:focus-visible {
+  outline: 2px solid var(--dk-gold-bright);
+  outline-offset: 3px;
+}
+.dk-note {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.35rem;
+  min-inline-size: 0;
+  margin: 0;
+  color: var(--dk-muted);
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+.dk-note > .ico {
+  flex: none;
+  inline-size: 0.85rem;
+  block-size: 0.85rem;
+}
+.dk-note [data-bi-fr] {
+  display: none;
+}
+.dk-next {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-inline-size: 11rem;
+  min-block-size: 3rem;
+  margin-inline-start: auto;
+  padding: 0 1.5rem;
+  border: 0;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #25572f, var(--dk-forest-deep));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 14px 26px -14px rgb(20 60 30 / 0.85);
+  color: #fff;
+  font: inherit;
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    translate 0.25s var(--dk-ease),
+    box-shadow 0.25s var(--dk-ease),
+    opacity 0.2s;
+}
+.dk-next > .ico {
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+  transition: translate 0.25s var(--dk-ease);
+}
+.dk-next:dir(ltr) > .ico {
+  scale: -1 1; /* the arrow file points left: forward is to the right off the Arabic site */
+}
+.dk-next [data-bi-fr] {
+  font-family: var(--font-sans);
+  font-size: 0.66em;
+  font-weight: 500;
+  opacity: 0.8;
+}
+.dk-next[data-tone="gold"] {
+  background: linear-gradient(180deg, #e3c263, var(--dk-gold));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 14px 26px -14px rgb(120 90 20 / 0.8);
+  color: #1b3a22;
+}
+.dk-next:disabled,
+.dk-next[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: progress;
+}
+/* PRESSED, AND THE NEXT PAGE IS ON ITS WAY. The last slide's button is a link to another page, and a page
+   takes a moment: a button that answers a press with nothing reads as broken (owner, 2026-12-11: «when i hit
+   سجّل اهتمامك it did not work and took ages»). From the press on, a light runs across it and its arrow is a
+   turning ring; it cannot be pressed twice. */
+.dk-next__busy {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(100deg, transparent 25%, rgb(255 255 255 / 0.45) 50%, transparent 75%) 0 0 / 250% 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+.dk-next__busy[data-on] {
+  opacity: 1;
+  animation: dk-busy 1.1s linear infinite;
+}
+.dk-next:has(.dk-next__busy[data-on]) {
+  cursor: progress;
+  pointer-events: none;
+}
+.dk-next:has(.dk-next__busy[data-on]) > .ico {
+  border: 2.5px solid currentColor;
+  border-block-start-color: transparent;
+  border-radius: 50%;
+  background: none;
+  -webkit-mask: none;
+  mask: none;
+  scale: 1;
+  animation: dk-spin 0.7s linear infinite;
+}
+.dk-next:active {
+  translate: 0 1px;
+}
+@media (hover: hover) {
+  .dk-next:hover {
+    translate: 0 -2px;
+  }
+  .dk-next:hover > .ico {
+    translate: -4px 0;
+  }
+  .dk-next:dir(ltr):hover > .ico {
+    translate: 4px 0;
+  }
+}
+/* The slide has its answer: the way forward says so, with one ring of light per answer. */
+.dk-next__ring {
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--dk-gold-bright);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  animation: dk-ready 0.9s ease-out 0.05s both;
+}
+
+/* ---- A WIDE SCREEN: the same slide, a size up ---------------------------------------------------- */
+@media (width >= 62rem) {
+  .dk-grid {
+    --row: 6.75rem;
+  }
+  .dk-opt {
+    gap: 0.9rem;
+    padding: 0.5rem 1rem;
+  }
+  .dk-opt__mark {
+    inline-size: 3rem;
+    block-size: 3rem;
+  }
+  .dk-opt__mark > .ico {
+    inline-size: 1.6rem;
+    block-size: 1.6rem;
+  }
+  .dk-opt__name {
+    font-size: 1.1rem;
+  }
+  .dk-opt__line {
+    font-size: 0.84rem;
+  }
+  .dk-opt--tile {
+    padding: 0.4rem 0.5rem;
+  }
+  .dk-opt__sub,
+  .dk-opt__cap {
+    font-size: 0.78rem;
+  }
+  .dk-sum__grid {
+    max-block-size: calc(var(--rows) * 4.1rem + (var(--rows) - 1) * var(--gap));
+  }
+  .dk-sum__cell {
+    padding-inline-start: 0.9rem;
+  }
+  .dk-sum__cell dt {
+    font-size: 0.74rem;
+  }
+  .dk-sum__cell dd {
+    font-size: 0.96rem;
+  }
+  .dk-sum__cell dd small {
+    font-size: 0.68rem;
+  }
+  .dk-years__head b {
+    font-size: 1.05rem;
+  }
+  .dk-years__words small {
+    font-size: 0.8rem;
+  }
+}
+/* Between a phone and a wide desk the card reaches the window's edges, and the assistant's circle would
+   stand on its corner — the corner the way forward is in. */
+@media (width < 80rem) {
+  body:has([data-deck]) button[data-floater] {
+    display: none;
+  }
+}
+
+/* ---- A PHONE: the slide is the screen ------------------------------------------------------------- */
+@media (width < 48rem) {
+  .dk {
+    --dk-top: 0px; /* the site's header is not drawn over a phone screen of its own */
+    block-size: calc(100svh - var(--dk-top) - var(--tabbar-h));
+    block-size: calc(100dvh - var(--dk-top) - var(--tabbar-h));
+    min-block-size: 25rem;
+    padding: 0;
+  }
+  .dk-panel {
+    max-inline-size: 34rem;
+    max-block-size: none;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    animation: none;
+  }
+  .dk-main {
+    padding: max(0.6rem, env(safe-area-inset-top)) 0.9rem 0.6rem;
+  }
+  .dk-top {
+    flex-wrap: wrap;
+    gap: 0.45rem 0.5rem;
+  }
+  .dk-top__home {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border-radius: 0.8rem;
+    background: #fff;
+    box-shadow: 0 0 0 1px var(--dk-line);
+    color: var(--dk-forest);
+  }
+  .dk-top__home > .ico {
+    inline-size: 1.1rem;
+    block-size: 1.1rem;
+    scale: -1 1;
+  }
+  .dk-top__home:dir(ltr) > .ico {
+    scale: 1 1;
+  }
+  .dk-top__title {
+    display: block;
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    font-family: var(--font-stage), var(--font-sans);
+    font-size: 0.98rem;
+    font-weight: 800;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dk-top__count {
+    display: none;
+  }
+  .dk-top__count--short {
+    display: block;
+    padding: 0.28rem 0.6rem;
+    border-radius: 99px;
+    background: #fff;
+    box-shadow: 0 0 0 1px var(--dk-line);
+    color: var(--dk-forest);
+    font-size: 0.74rem;
+    font-weight: 700;
+  }
+  .dk-rail {
+    flex: none;
+    inline-size: 100%;
+  }
+  .dk-head {
+    margin-block: clamp(0.5rem, 1.6svh, 0.9rem) clamp(0.45rem, 1.4svh, 0.8rem);
+  }
+  .dk-hint {
+    font-size: 0.82rem;
+    line-height: 1.55;
+  }
+  .dk-grid {
+    --row: 5.6rem;
+  }
+  /* the figure that follows the answers: one line above the bar */
+  .dk-tray {
+    display: flex;
+    flex: none;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-block-start: 0.5rem;
+    padding: 0.4rem 0.75rem;
+    border: 1px dashed rgb(201 166 70 / 0.65);
+    border-radius: 0.85rem;
+    background: rgb(214 176 74 / 0.14);
+  }
+  .dk-tray__label {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--dk-muted);
+    font-size: 0.72rem;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dk-tray__label b {
+    color: var(--dk-gold-deep);
+    font-weight: 700;
+  }
+  .dk-tray__figure {
+    flex: none;
+    font-family: var(--font-stage), var(--font-sans);
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .dk-tray[data-busy] .dk-tray__figure {
+    opacity: 0.35;
+  }
+  .dk-bar {
+    padding-block-start: 0.5rem;
+  }
+  .dk-back {
+    inline-size: 3.1rem;
+    min-block-size: 3.1rem;
+    padding: 0;
+  }
+  .dk-back > span:not(.ico) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .dk-note {
+    display: none;
+  }
+  .dk-next {
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: 3.1rem;
+  }
+  /* The two circles that float over every phone page — the bell and the assistant — stand exactly where
+     this bar is. On a slide they leave: the bar is the screen's foot. */
+  body:has([data-deck]) [data-floater] {
+    display: none;
+  }
+}
+
+/* ---- MOTION ----------------------------------------------------------------------------------------- */
+@keyframes dk-rise {
+  from { opacity: 0; translate: 0 1rem; }
+}
+@keyframes dk-in {
+  from { opacity: 0; translate: -1.75rem 0; }
+}
+@keyframes dk-in-back {
+  from { opacity: 0; translate: 1.75rem 0; }
+}
+@keyframes dk-pop {
+  from { opacity: 0; translate: 0 0.6rem; scale: 0.97; }
+}
+@keyframes dk-pic {
+  from { opacity: 0; translate: 0 0.8rem; scale: 0.8; rotate: -6deg; }
+}
+@keyframes dk-breathe {
+  0%, 100% { opacity: 0.8; scale: 1; }
+  50% { opacity: 1; scale: 1.08; }
+}
+@keyframes dk-figure {
+  from { opacity: 0; translate: 0 0.4rem; }
+}
+@keyframes dk-shake {
+  0%, 100% { translate: 0 0; }
+  20% { translate: -6px 0; }
+  40% { translate: 5px 0; }
+  60% { translate: -3px 0; }
+  80% { translate: 2px 0; }
+}
+@keyframes dk-shake-b {
+  0%, 100% { translate: 0 0; }
+  20% { translate: -6px 0; }
+  40% { translate: 5px 0; }
+  60% { translate: -3px 0; }
+  80% { translate: 2px 0; }
+}
+@keyframes dk-tip {
+  from { opacity: 0; scale: 0.7; }
+}
+@keyframes dk-busy {
+  to { background-position: -250% 0; }
+}
+@keyframes dk-spin {
+  to { rotate: 360deg; }
+}
+@keyframes dk-draw-y {
+  from { scale: 1 0; }
+}
+@keyframes dk-draw-x {
+  from { scale: 0 1; }
+}
+@keyframes dk-spark-y {
+  0% { inset-block-start: 0; opacity: 0; }
+  8% { opacity: 1; }
+  60% { inset-block-start: 100%; opacity: 1; }
+  68%, 100% { inset-block-start: 100%; opacity: 0; }
+}
+@keyframes dk-spark-x {
+  0% { inset-inline-start: 0; opacity: 0; }
+  8% { opacity: 1; }
+  60% { inset-inline-start: 100%; opacity: 1; }
+  68%, 100% { inset-inline-start: 100%; opacity: 0; }
+}
+@keyframes dk-station {
+  from { opacity: 0; scale: 0.2; }
+}
+@keyframes dk-words {
+  from { opacity: 0; translate: 0 0.5rem; }
+}
+@keyframes dk-ready {
+  0% { opacity: 0.9; scale: 1; }
+  100% { opacity: 0; scale: 1.12 1.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dk-panel,
+  .dk-slide,
+  .dk-grid > li,
+  .dk-art__pic,
+  .dk-art__halo,
+  .dk-tip,
+  .dk-quote__figure[data-fresh],
+  [data-dk-bad],
+  .dk-next__ring,
+  .dk-years__fill,
+  .dk-years__dot,
+  .dk-years__words,
+  .dk-years__age,
+  .dk-cert__card,
+  .dk-sum__lead,
+  .dk-sum__cell {
+    animation: none;
+  }
+  .dk-years__spark {
+    display: none;
+  }
+  .dk-opt,
+  .dk-next,
+  .dk-back,
+  .dk-head__pic,
+  .dk-rail > i::after,
+  .dk-opt__tick > .ico {
+    transition: none;
+  }
+}

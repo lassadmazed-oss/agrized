@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 
-import { Breadcrumb } from "@/components/site/breadcrumb";
 import { ComingSoon, PreviewBanner } from "@/components/site/module-gate";
-import { SitePhoto } from "@/components/site/site-photo";
 import { getPublicConfig, t } from "@/lib/config";
 import { moduleAccess } from "@/lib/modules";
 
@@ -62,15 +60,6 @@ export default async function StartPage({ searchParams }: PageProps<"/[lang]/sta
         customMax={lists.customMax}
         initial={readCalculatorChoices(lists, params)}
         wantsVisit={params.visit === "1"}
-        breadcrumb={
-          <Breadcrumb
-            items={[
-              { href: "/", ar: copy.homeLabel, fr: french ? t(config, "start.home_label_fr") : null },
-              { ar: t(config, "start.breadcrumb"), fr: french ? t(config, "start.breadcrumb_fr") : null },
-            ]}
-          />
-        }
-        photo={<SitePhoto config={config} slot="start.side" aspect="3/4" sizes="(min-width: 1024px) 22rem, 100vw" />}
       />
     </>
   );

@@ -199,12 +199,57 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
   // The two counts overlap — an unassigned file is usually also a new one — so the second tile says how
   // much of itself is already in the first. Two tiles adding up to more people than exist is how a queue
   // stops being readable.
-  const [neverContacted, unassignedNew] = await Promise.all([
-    newStatus ? supabase.from("persons").select("id", { count: "exact", head: true }).eq("status_id", newStatus.id) : null,
-    newStatus && isAdmin
-      ? supabase.from("persons").select("id", { count: "exact", head: true }).eq("status_id", newStatus.id).is("assigned_to", null)
-      : null,
-  ]);
+  //
+  // THE SECOND WAVE, AND THE LAST BUT ONE (2026-12-11, owner: «the admin is super slow»). Everything below
+  // that needs the first wave's answers — and everything that needs nothing — used to be awaited where it
+  // was used: seven round trips to the database one after the other, each a full crossing of the network,
+  // on the page every reader lands on. None of them needs another of them, so they leave together here and
+  // the page waits for the slowest instead of for the sum. Only the open demands' names still follow, since
+  // they need to know which demands are open.
+  const demandRows = offerDemands?.data ?? [];
+  const offerRows = offers?.data ?? [];
+  const dueByPerson = new Map<string, string>();
+  for (const attempt of dueAttempts?.data ?? []) {
+    const due = attempt.next_follow_up_at;
+    if (!due) continue;
+    const kept = dueByPerson.get(attempt.person_id);
+    if (!kept || due < kept) dueByPerson.set(attempt.person_id, due);
+  }
+  // Each RPC checks the reader itself; one that refuses (not this reader's) simply adds no card.
+  const rpc = (supabase as unknown as { rpc: (fn: string) => PromiseLike<{ data: unknown; error: unknown }> }).rpc.bind(supabase);
+  const quiet = async <T,>(fn: string): Promise<T | null> => {
+    const { data, error } = await rpc(fn);
+    return error ? null : (data as T);
+  };
+  const [neverContacted, unassignedNew, allocatedRead, duePersonsRead, stocks, lateInstallments, fieldCandidates, myField, farm, stories] =
+    await Promise.all([
+      newStatus ? supabase.from("persons").select("id", { count: "exact", head: true }).eq("status_id", newStatus.id) : null,
+      newStatus && isAdmin
+        ? supabase.from("persons").select("id", { count: "exact", head: true }).eq("status_id", newStatus.id).is("assigned_to", null)
+        : null,
+      // A tree carries the request it was given for (public.trees.request_id).
+      demandRows.length > 0
+        ? supabase
+            .from("trees")
+            .select("request_id")
+            .in(
+              "request_id",
+              demandRows.map((row) => row.id),
+            )
+        : null,
+      dueByPerson.size > 0 ? supabase.from("persons").select("id, full_name, status_id").in("id", [...dueByPerson.keys()]) : null,
+      offerRows.length > 0
+        ? offerStocks(
+            supabase,
+            offerRows.map((offer) => offer.id),
+          )
+        : null,
+      hasRole(session, PRICE_ROLES) ? readInstallments(supabase, "overdue", { limit: 1 }) : null,
+      isAdmin ? quiet<{ candidates: unknown[] }>("admin_field_candidates") : null,
+      hasRole(session, ["commercial"]) ? quiet<{ people: { step: string }[] }>("field_board") : null,
+      hasRole(session, ["agri_manager", "finance", "admin", "super_admin"]) ? quiet<{ tasks: { status: string }[] }>("farm_board") : null,
+      canSeeCrm ? quiet<{ stories: { videos: number; status: string }[] }>("staff_success_stories") : null,
+    ]);
 
   // Both counts count people, so both links open the list in «شخص في كل سطر» (people=1): the number on the
   // tile and the number on the page it opens are then the same number.
@@ -263,19 +308,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
   // ── Demands on real offers with nothing reserved against them ───────────────────────────────────────
   // A tree carries the request it was given for (public.trees.request_id), so «this demand already has
   // trees» is one read, not a guess from the file's status.
-  const demandRows = offerDemands?.data ?? [];
-  const allocated =
-    demandRows.length > 0
-      ? ((
-          await supabase
-            .from("trees")
-            .select("request_id")
-            .in(
-              "request_id",
-              demandRows.map((row) => row.id),
-            )
-        ).data ?? [])
-      : [];
+  const allocated = allocatedRead?.data ?? [];
   const servedRequests = new Set(allocated.map((tree) => tree.request_id));
   const openDemands = demandRows.filter((row) => !servedRequests.has(row.id));
   const demandNames = new Map(
@@ -295,17 +328,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
   );
 
   // ── My follow-ups: one row per person, earliest first ───────────────────────────────────────────────
-  const dueByPerson = new Map<string, string>();
-  for (const attempt of dueAttempts?.data ?? []) {
-    const due = attempt.next_follow_up_at;
-    if (!due) continue;
-    const kept = dueByPerson.get(attempt.person_id);
-    if (!kept || due < kept) dueByPerson.set(attempt.person_id, due);
-  }
-  const duePersons =
-    dueByPerson.size > 0
-      ? ((await supabase.from("persons").select("id, full_name, status_id").in("id", [...dueByPerson.keys()])).data ?? [])
-      : [];
+  const duePersons = duePersonsRead?.data ?? [];
   const statusLabel = new Map((statuses?.data ?? []).map((status) => [status.id, status.label_ar]));
   const startOfToday = new Date(`${today}T00:00:00+01:00`).getTime();
   const followUps = duePersons
@@ -316,14 +339,6 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
   // ── Offers whose trees were never numbered ──────────────────────────────────────────────────────────
   // `not_generated` is not «none left»: nobody has given this offer's trees their numbers, so it cannot be
   // reserved, sold or counted. `partial` is the declared count and the rows disagreeing.
-  const offerRows = offers?.data ?? [];
-  const stocks =
-    offerRows.length > 0
-      ? await offerStocks(
-          supabase,
-          offerRows.map((offer) => offer.id),
-        )
-      : null;
   const unnumbered = offerRows
     .map((offer) => ({ offer, stock: stocks?.get(offer.id) }))
     .filter(({ stock }) => !stock || stock.status !== "ok");
@@ -351,7 +366,6 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
    * the holds still waiting for their عربون. A section with no honest answer to «what is waiting on you here»
    * gets no badge at all rather than a total nobody can act on.
    */
-  const lateInstallments = hasRole(session, PRICE_ROLES) ? await readInstallments(supabase, "overdue", { limit: 1 }) : null;
   const waiting: Partial<Record<string, number>> = {
     "/admin/leads": openDemands.length,
     "/admin/reservations": holds?.counts.awaiting ?? 0,
@@ -367,17 +381,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/admin"
 
   // ── «اليوم»: what the newer screens add to the day (0175 · 0176 · 0178) ──────────────────────────────
   // Each RPC checks the reader itself; one that refuses (not this reader's) simply adds no card.
-  const rpc = (supabase as unknown as { rpc: (fn: string) => PromiseLike<{ data: unknown; error: unknown }> }).rpc.bind(supabase);
-  const quiet = async <T,>(fn: string): Promise<T | null> => {
-    const { data, error } = await rpc(fn);
-    return error ? null : (data as T);
-  };
-  const [fieldCandidates, myField, farm, stories] = await Promise.all([
-    isAdmin ? quiet<{ candidates: unknown[] }>("admin_field_candidates") : null,
-    hasRole(session, ["commercial"]) ? quiet<{ people: { step: string }[] }>("field_board") : null,
-    hasRole(session, ["agri_manager", "finance", "admin", "super_admin"]) ? quiet<{ tasks: { status: string }[] }>("farm_board") : null,
-    canSeeCrm ? quiet<{ stories: { videos: number; status: string }[] }>("staff_success_stories") : null,
-  ]);
+  // (read in the second wave, above)
   const steps = myField?.people ?? [];
   const todayCards: TodayCard[] = [
     ...(myField

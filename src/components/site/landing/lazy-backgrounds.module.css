@@ -1,0 +1,39 @@
+/*
+ * Who may fetch a background picture, and when. See lazy-backgrounds.tsx for the why; the two selectors
+ * below are the whole mechanism.
+ *
+ * `.marker` is the component's own element: the rules only exist on a page that mounted it.
+ * `#agz-bg-go` is the <meta> the component (or its inline script) adds to <head> once it has decided.
+ *
+ * `background-image` only — a band keeps its background COLOUR while it waits, so nothing flashes when the
+ * picture arrives. Gradients are images too and wait with the rest; the band is off screen while they do.
+ */
+.marker {
+  display: none;
+}
+
+/* 1 · before anything is decided: every band waits. Not without scripting — nobody would ever lift it.
+   THE ID IS `:global(…)` ON PURPOSE. A CSS module renames ids exactly as it renames classes: written bare,
+   this selector waited for `#lazy-backgrounds-module__…__agz-bg-go`, an element nobody ever creates, so the
+   blanket never lifted and every grove band and the footer stayed without a single background — no
+   landscape, no dark panel — for as long as the page was open (measured 2026-12-11, 19:10). */
+@media (scripting: enabled) {
+  :global(html):has(.marker):not(:has(:global(#agz-bg-go))) :is(:global(.gv), :global(footer)),
+  :global(html):has(.marker):not(:has(:global(#agz-bg-go))) :is(:global(.gv), :global(footer))::before,
+  :global(html):has(.marker):not(:has(:global(#agz-bg-go))) :is(:global(.gv), :global(footer))::after,
+  :global(html):has(.marker):not(:has(:global(#agz-bg-go))) :is(:global(.gv), :global(footer)) *,
+  :global(html):has(.marker):not(:has(:global(#agz-bg-go))) :is(:global(.gv), :global(footer)) *::before,
+  :global(html):has(.marker):not(:has(:global(#agz-bg-go))) :is(:global(.gv), :global(footer)) *::after {
+    background-image: none !important;
+  }
+}
+
+/* 2 · after: only the bands the component marked as far away. */
+:global(html):has(.marker) :global([data-bg-wait]),
+:global(html):has(.marker) :global([data-bg-wait])::before,
+:global(html):has(.marker) :global([data-bg-wait])::after,
+:global(html):has(.marker) :global([data-bg-wait]) *,
+:global(html):has(.marker) :global([data-bg-wait]) *::before,
+:global(html):has(.marker) :global([data-bg-wait]) *::after {
+  background-image: none !important;
+}

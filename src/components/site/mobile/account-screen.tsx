@@ -1,6 +1,7 @@
 import Link from "@/components/site/link";
 import { StatusPill } from "@/components/ui";
 import { formatFor, t, type PublicConfig } from "@/lib/config";
+import { Icon as SiteIcon, type IconName } from "@/components/site/icon";
 
 /**
  * The client's own screen on a phone (owner, 2026-09-21, from the AgriZed app mock-up «حسابي / متابعتي»):
@@ -39,45 +40,22 @@ export type AccountIcon =
   | "contracts"
   | "documents";
 
-const ICONS: Record<AccountIcon, React.ReactNode> = {
-  trees: (
-    <path d="M12 3c-2.2 0-4 1.8-4 4 0 .3 0 .6.1.8A3.5 3.5 0 0 0 6 11c0 1.9 1.6 3.5 3.5 3.5H11V21h2v-6.5h1.5C16.4 14.5 18 12.9 18 11a3.5 3.5 0 0 0-2.1-3.2c.1-.2.1-.5.1-.8 0-2.2-1.8-4-4-4Z" />
-  ),
-  requests: (
-    <path d="M6 2h8l4 4v16H6V2Zm7.5 1.5V7H17l-3.5-3.5ZM8.5 11h7v1.5h-7V11Zm0 4h7v1.5h-7V15Z" />
-  ),
-  reservations: <path d="M7 2h10a1 1 0 0 1 1 1v19l-6-4-6 4V3a1 1 0 0 1 1-1Z" />,
-  visits: (
-    <path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7ZM5 10h14v10H5V10Zm2.5 2v2h2v-2h-2Z" />
-  ),
-  /* A banknote, drawn as a frame so it does not read as a solid block at 20px: the outer and inner rectangles
-     punch each other out under evenodd, and the third subpath comes back as the filled centre. */
-  payments: <path fillRule="evenodd" d="M2 5h20v14H2V5Zm2 2v10h16V7H4Zm8 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z" />,
-  operations: (
-    <path d="M12 2s6 6.5 6 10.5a6 6 0 0 1-12 0C6 8.5 12 2 12 2Zm0 16a5.5 5.5 0 0 0 4-1.8 4 4 0 0 1-8 0A5.5 5.5 0 0 0 12 18Z" />
-  ),
-  subscription: (
-    <path d="M12 4a8 8 0 0 1 7 4.1l-1.7 1A6 6 0 0 0 6.6 11H9l-3.5 4L2 11h2.6A8 8 0 0 1 12 4Zm7.4 5L23 13h-2.6A8 8 0 0 1 5 15.9l1.7-1A6 6 0 0 0 17.4 13H15l4.4-4Z" />
-  ),
-  harvest: (
-    <path d="M4 10h16l-1.3 10.2a2 2 0 0 1-2 1.8H7.3a2 2 0 0 1-2-1.8L4 10Zm8-8c2.8 0 5 2 5 4.5 0 .5-.1 1-.3 1.5H7.3A4.2 4.2 0 0 1 7 6.5C7 4 9.2 2 12 2Z" />
-  ),
-  /* A signed paper: the same sheet as a request, with the seal that makes it a contract. The seal is what
-     tells the two rows apart at this size, so it is a solid disc and not a second outline. */
-  contracts: (
-    <path d="M6 2h8l4 4v8.3A4.5 4.5 0 0 0 11.3 22H6V2Zm7.5 1.5V7H17l-3.5-3.5ZM16.5 15.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Z" />
-  ),
-  documents: (
-    <path d="M3 5a2 2 0 0 1 2-2h4.6l2 2H19a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5Zm2 4v10h14V9H5Z" />
-  ),
+/** Each row's picture, from the site's own icon set (components/site/icon.tsx). */
+const ICONS: Record<AccountIcon, IconName> = {
+  trees: "tree",
+  requests: "doc",
+  reservations: "bookmark",
+  visits: "calendar",
+  payments: "banknote",
+  operations: "sprout",
+  subscription: "refresh",
+  harvest: "basket",
+  contracts: "contract",
+  documents: "folder",
 };
 
 function Icon({ name, className }: { name: AccountIcon; className: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
-      {ICONS[name]}
-    </svg>
-  );
+  return <SiteIcon name={ICONS[name]} className={className} />;
 }
 
 /** Whoever the file belongs to. Null while nobody can sign in, which is every visitor today. */
@@ -176,7 +154,7 @@ export function AccountScreen({
           aria-hidden="true"
           className="grid size-14 flex-none place-items-center rounded-full bg-leaf-soft text-xl font-bold text-forest ring-1 ring-leaf/30"
         >
-          {holder ? holder.name.trim().charAt(0) : <Icon name="trees" className="size-7 fill-forest" />}
+          {holder ? holder.name.trim().charAt(0) : <Icon name="trees" className="size-7" />}
         </span>
       </div>
 
@@ -264,7 +242,7 @@ function AccountRowBody({ row }: { row: AccountRow }) {
         aria-hidden="true"
         className="grid size-10 flex-none place-items-center rounded-xl bg-leaf-soft text-forest"
       >
-        <Icon name={row.icon} className="size-5 fill-current" />
+        <Icon name={row.icon} className="size-5" />
       </span>
       {/* A short note («2», «لا شيء») is a pill at the end of the row. A long one — «Kommt in einer späteren
           Version» is three times «قريباً» — goes under the label instead: as a pill it pushed the label into
@@ -277,16 +255,10 @@ function AccountRowBody({ row }: { row: AccountRow }) {
       </span>
       {row.note && row.note.length <= LONG_NOTE ? <StatusPill tone="line">{row.note}</StatusPill> : null}
       {row.href ? (
-        // Forward is the end of the row: the chevron is drawn pointing left for Arabic and mirrored for the
+        // Forward is the end of the row: the chevron file points down, turned left for Arabic and right for the
         // left-to-right languages. It is decoration: the link is the whole row and the label is what a screen
         // reader announces.
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          className="size-5 flex-none fill-none stroke-current stroke-2 text-line-strong ltr:-scale-x-100"
-        >
-          <path d="M14.5 6 8.5 12l6 6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <SiteIcon name="chevron" className="size-3.5 flex-none rotate-90 text-line-strong ltr:-rotate-90" />
       ) : null}
     </>
   );

@@ -6,9 +6,10 @@ import { FacebookMark } from "@/components/site/facebook-mark";
 import { LanguageSwitcher } from "@/components/site/language-switcher";
 import Link from "@/components/site/link";
 import { siteNav } from "@/components/site/site-header";
-import { SitePhoto } from "@/components/site/site-photo";
 import { flagState, getPublicConfig, settingJson, settingText, t } from "@/lib/config";
 import { formatPhoneFor } from "@/lib/phone";
+
+import s from "./site-footer.module.css";
 
 type SiteFooterProps = {
   legalNotice: string;
@@ -29,26 +30,24 @@ type LegalLink = { label: string; href: string };
  * header (siteNav), which is the site's own map and names each destination with the setting that titles it.
  * It reads the configuration itself, like <SiteHeader>, so the layout passes it no new props.
  *
- * 2026-09-21, reference image 2: it becomes a dark band over a photograph — four columns from the inline
- * start (the wordmark, the quick links, the contact details, and the closing line set large in gold), then a
- * thin bar of small print. Three things worth knowing before changing it again:
+ * 2026-12-11 (owner: «redesign the footer, something super modern and clean»): it stops being a band and
+ * becomes a CARD — the dark panel of the home page's call band, inset on the paper, with three columns and a
+ * line of small print. The drawing and its reasons are in site-footer.module.css; what is worth knowing here:
  *
- *  · THIS BAND IS ON EVERY PUBLIC PAGE, not only the home page: /projects, /start, /register, /land and the
- *    coverage map all end here. Making it dark was a decision about the whole site, taken knowingly.
- *  · THE PHOTOGRAPH IS `home.land`, and only while the landowner module is closed. Every other slot already
- *    has a section of its own on the home page — home.hero the banner, home.coverage the counter,
- *    home.journey the area grid, home.closing the last ask — and a band that repeats one of them shows the
- *    same picture twice in one screen. When `land_offers` opens, home.land belongs to its section and this
- *    band falls back to flat forest: the composition is identical, which makes the fallback a decision
- *    rather than a hole.
- *  · THE REFERENCE'S «سياسة الخصوصية · شروط الاستخدام» and its four social marks are NOT drawn here. No such
- *    routes exist under src/app/(public) and no setting holds a social address, and a footer link that
- *    resolves to nothing is worse than a footer without it. (2026-11-18, 0169: the one page that exists,
- *    Facebook, is a row of the contact column — site.facebook_url and site.facebook_label.) `site.legal_links` is read so the owner can add
- *    them the day the pages exist; it is empty, so the bar prints the copyright and the staff door alone.
- *
- * 2026-09-19: the photo credits stopped being a <details> — see <PhotoCredits> at the foot of this file for
- * why a disclosure was the wrong shape for an attribution, and where the names went instead.
+ *  · THIS CARD IS ON EVERY PUBLIC PAGE, not only the home page: /projects, /start, /register, /land and the
+ *    coverage map all end here.
+ *  · NOT ONE SENTENCE IS WRITTEN HERE. Headings, links, the closing line, the legal notice, the copyright
+ *    and the staff door are settings in the visitor's language; emptying one removes it. A column with
+ *    nothing to say is not drawn, and the grid closes over the gap.
+ *  · THE PHOTOGRAPH IS GONE. The band used to lay `home.land` under an 80% wash, where it read as a stain
+ *    rather than as a picture. The card's ground is drawn instead (contour lines and grain),
+ *    and the photographers are still credited below — the licence is about the site, not about this band.
+ *  · «سياسة الخصوصية · شروط الاستخدام» and social marks are still NOT invented here: `site.legal_links` is
+ *    read so the owner can add them the day the pages exist, and the one page that exists, Facebook (0169),
+ *    is a row of the contact column.
+ *  · NO FOOTER ON A PHONE, as before (owner, 2026-09-22: «takes too much space and yeah bad»): below `md`
+ *    the tab bar is the site's map and the home page's last band carries the contact. One class, on the
+ *    <footer>, decides it.
  */
 export async function SiteFooter({ legalNotice, taglineFr, phone, whatsapp, email, credits = [] }: SiteFooterProps) {
   const config = await getPublicConfig();
@@ -77,11 +76,9 @@ export async function SiteFooter({ legalNotice, taglineFr, phone, whatsapp, emai
     ...(abroadLabel ? [{ href: "/abroad", label: abroadLabel }] : []),
     ...(trackLabel ? [{ href: "/track", label: trackLabel }] : []),
   ];
-  // The word that introduces the photographers. It was written into the markup; it is a setting like every
-  // other sentence on the site now, so emptying it prints the names alone and the owner never edits code.
+  // The word that introduces the photographers: a setting like every other sentence on the site, so emptying
+  // it prints the names alone and the owner never edits code.
   const creditsLabel = settingText(config, "site.photo_credits_label");
-  // Four headings and two labels that used to be strings in this file. Each is a setting, in the visitor's
-  // language; emptying one removes it, the same contract as every other sentence in this footer.
   const navTitle = settingText(config, "site.nav_title");
   const contactTitle = settingText(config, "site.contact_title");
   const staffLabel = settingText(config, "site.staff_door_label");
@@ -92,11 +89,9 @@ export async function SiteFooter({ legalNotice, taglineFr, phone, whatsapp, emai
   // Italian and English sites the header already prints the tagline in the page's own language, so a
   // French line under it would be a third language on the page, not a signature.
   const showTaglineFr = config.locale === "ar" && Boolean(taglineFr);
-  // «تونس، صفاقس» in the drawing. A place is a fact about the company, so it has no fallback: no setting,
-  // no line.
+  // «تونس، صفاقس». A place is a fact about the company, so it has no fallback: no setting, no line.
   const address = settingText(config, "site.contact_address");
-  // The closing line the home page used to print over its own photograph, a wordmark and 140px above a
-  // second wordmark. It says the same thing under any page, so it ends the site instead of ending one page.
+  // The line the site closes on. It says the same thing under any page, so it ends the site, not one page.
   const closingLine = settingText(config, "site.closing_title", settingText(config, "site.vision_title"));
   const legalLinks = settingJson<LegalLink[]>(config, "site.legal_links", []).filter(
     (link) => link && link.label && link.href,
@@ -109,103 +104,45 @@ export async function SiteFooter({ legalNotice, taglineFr, phone, whatsapp, emai
 
   const hasContact = Boolean(phone || whatsapp || email || address || facebook);
   const whatsappDigits = whatsapp.replace(/\D/g, "");
-  // See the note above: the photograph is this slot's only home while the landowner section is not on the page.
-  const showPhoto = flagState(config, "land_offers") !== "public";
 
   return (
-    <footer className="relative isolate hidden overflow-hidden bg-forest-700 text-paper md:block">
-      {showPhoto ? (
-        // The picture holds the END half and dissolves into flat green before it reaches the words. A gradient
-        // has no logical axis to write, so it is written twice: «to the right» is «toward the inline start» on
-        // the right-to-left Arabic page, and the `ltr:` variant mirrors it for the four other languages.
-        <div aria-hidden="true" className="absolute inset-y-0 end-0 hidden w-full md:block lg:w-[58%]">
-          <SitePhoto config={config} slot="home.land" fill sizes="(min-width: 1024px) 58vw, 100vw" />
-          <div className="absolute inset-0 bg-linear-to-r from-transparent via-forest-700/70 to-forest-700 ltr:bg-linear-to-l" />
-        </div>
-      ) : null}
-      {/* One even darkening over everything, so the type keeps the same contrast whichever photograph the
-          owner uploads next — the legibility never depends on the picture being dark. */}
-      <div aria-hidden="true" className="absolute inset-0 hidden bg-forest-700/80 md:block" />
-
-      {/* THE PHONE'S FOOTER (owner, 2026-09-22: «takes too much space and yeah bad»). The four-column footer
-          below stacks into a single column on a phone: wordmark, French tagline, the legal notice, a heading
-          and six links, a heading and three contact rows, then a 3xl closing line — about 750px of dark band
-          under a screen that is itself 830px. A footer is the end of a page, not a second page. So on a phone
-          it is one block: who this is, the one sentence the law needs, and the two ways to reach a human.
-          The full one is unchanged from `md` up. */}
-      <div className="relative px-4 py-6 md:hidden">
-        <div className="flex items-center justify-between gap-3">
-          <Link href="/" className="inline-flex items-center gap-2" aria-label={homeAria}>
-            <Wordmark onDark className="text-2xl" />
-          </Link>
-          {phone || whatsapp ? (
-            <div className="flex gap-2">
-              {phone ? (
-                // Call or WhatsApp, chosen in one panel (owner, 2026-10-05) — the same chooser every call button uses.
-                <CallChooser
-                  phone={phone}
-                  whatsapp={whatsapp}
-                  ariaLabel={`${t(config, "ui.common.call_us")} · ${formatPhoneFor(phone, config.locale)}`}
-                  className="flex size-10 items-center justify-center rounded-xl bg-paper/12 text-gold-bright"
-                >
-                  <PhoneGlyph />
-                </CallChooser>
-              ) : null}
-              {whatsappDigits ? (
-                <a
-                  href={`https://wa.me/${whatsappDigits}`}
-                  aria-label="WhatsApp"
-                  className="flex size-10 items-center justify-center rounded-xl bg-paper/12 text-gold-bright"
-                >
-                  <WhatsAppGlyph />
-                </a>
-              ) : null}
-            </div>
-          ) : null}
+    <footer className={`${s.footer} hidden md:block`}>
+      <div className={s.card}>
+        <div className={s.ground} aria-hidden="true">
+          <span className={s.contours} />
+          <span className={s.grain} />
         </div>
 
-        {legalNotice ? <p className="mt-3 text-[0.6875rem] leading-5 text-paper/65">{legalNotice}</p> : null}
-
-        {links.length > 0 ? (
-          <nav aria-label={navAria} className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
-            {links.map((link) => (
-              <Link key={link.href} href={link.href} className="py-1 text-[0.75rem] text-paper/85">
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-        ) : null}
-      </div>
-
-      <div className="relative mx-auto hidden max-w-6xl px-4 py-section sm:px-6 md:block lg:py-band">
-        <div className="grid gap-roomy sm:grid-cols-2 lg:grid-cols-[1.15fr_0.7fr_1fr_0.85fr] lg:gap-cozy">
-          <div className="space-y-snug">
-            <Link href="/" className="inline-flex items-center gap-tight rounded-md" aria-label={homeAria}>
-              <LeafMark />
-              <Wordmark onDark className="text-3xl" />
+        <div className={s.top}>
+          <div className={s.lead}>
+            <Link href="/" className={s.brand} aria-label={homeAria}>
+              <span className={s.emblem}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/brand/agrized-emblem.webp" alt="" width={512} height={500} loading="lazy" />
+              </span>
+              <span>
+                <Wordmark onDark className="text-[1.85rem]" />
+                {showTaglineFr ? (
+                  <span dir="ltr" className={`block text-start ${s.tagline}`}>
+                    {taglineFr}
+                  </span>
+                ) : null}
+              </span>
             </Link>
-            {showTaglineFr ? (
-              <p dir="ltr" className="text-start text-xs uppercase tracking-[0.2em] text-gold-bright/90">
-                {taglineFr}
-              </p>
-            ) : null}
+            {closingLine ? <p className={s.closing}>{closingLine}</p> : null}
             {/* PRN-01, site-wide: «AgriZed لا تضمن أي إنتاج أو مردود مالي». It ends every page and it stays. */}
-            {legalNotice ? <p className="max-w-prose text-caption leading-6 text-paper/70">{legalNotice}</p> : null}
+            {legalNotice ? <p className={s.legal}>{legalNotice}</p> : null}
           </div>
 
           {links.length > 0 ? (
             <nav aria-label={navAria}>
-              {navTitle ? <h2 className="text-label font-semibold text-gold-bright">{navTitle}</h2> : null}
-              {/* Two columns of 44px rows at 375, one tight column from sm up: a link in a footer is a tap
-                  target on a phone and a line of a list on a desk, and it should not be the same thing twice. */}
-              <ul className="mt-tight grid grid-cols-2 gap-x-cozy sm:grid-cols-1">
+              {navTitle ? <h2 className={s.heading}>{navTitle}</h2> : null}
+              <ul className={s.list}>
                 {links.map((link) => (
                   <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      className="flex min-h-11 items-center text-caption text-paper/85 underline-offset-4 hover:text-paper hover:underline sm:min-h-0 sm:py-1"
-                    >
+                    <Link href={link.href} className={s.link}>
                       {link.label}
+                      <ArrowGlyph />
                     </Link>
                   </li>
                 ))}
@@ -215,17 +152,18 @@ export async function SiteFooter({ legalNotice, taglineFr, phone, whatsapp, emai
 
           {hasContact ? (
             <div>
-              <h2 className="text-label font-semibold text-gold-bright">{contactTitle}</h2>
-              <ul className="mt-tight text-caption">
+              {contactTitle ? <h2 className={s.heading}>{contactTitle}</h2> : null}
+              <ul className={s.list}>
                 {phone ? (
                   <li>
+                    {/* Call or WhatsApp, chosen in one panel (owner, 2026-10-05) — the chooser every call button uses. */}
                     <CallChooser
                       phone={phone}
                       whatsapp={whatsapp}
                       ariaLabel={`${t(config, "ui.common.call_us")} · ${formatPhoneFor(phone, config.locale)}`}
-                      className="flex min-h-11 items-center gap-snug text-paper/85 underline-offset-4 hover:text-paper hover:underline sm:min-h-9"
+                      className={s.reach}
                     >
-                      <span aria-hidden="true" className="flex-none text-gold-bright">
+                      <span aria-hidden="true" className={s.tile}>
                         <PhoneGlyph />
                       </span>
                       <span dir="ltr">{formatPhoneFor(phone, config.locale)}</span>
@@ -233,7 +171,7 @@ export async function SiteFooter({ legalNotice, taglineFr, phone, whatsapp, emai
                   </li>
                 ) : null}
                 {whatsappDigits ? (
-                  <ContactRow href={`https://wa.me/${whatsappDigits}`} icon={<WhatsAppGlyph />}>
+                  <ContactRow href={`https://wa.me/${whatsappDigits}`} icon={<WhatsAppGlyph />} external>
                     <span dir="ltr">{formatPhoneFor(whatsapp, config.locale)}</span>
                   </ContactRow>
                 ) : null}
@@ -243,7 +181,7 @@ export async function SiteFooter({ legalNotice, taglineFr, phone, whatsapp, emai
                   </ContactRow>
                 ) : null}
                 {facebook ? (
-                  <ContactRow href={facebook.url} icon={<FacebookMark />} external>
+                  <ContactRow href={facebook.url} icon={<FacebookMark className="size-[1.05rem] flex-none" />} external>
                     {facebook.label}
                   </ContactRow>
                 ) : null}
@@ -251,45 +189,32 @@ export async function SiteFooter({ legalNotice, taglineFr, phone, whatsapp, emai
               </ul>
             </div>
           ) : null}
-
-          {closingLine ? (
-            // The drawing sets this in a gold handwritten script. We load Markazi and IBM Plex Arabic and no
-            // script face, and a new face is a new dependency — so it is a large display line in gold and
-            // does not pretend to be handwriting. The hairline beside it is the drawing's own separator.
-            <p className="font-display text-3xl font-bold leading-tight text-gold-bright text-balance sm:text-4xl lg:border-s lg:border-paper/20 lg:ps-roomy">
-              {closingLine}
-            </p>
-          ) : null}
         </div>
-      </div>
 
-      {/* The staff door used to be the most prominent link in the footer, beside the copyright, on a page built
-          for clients. It keeps its place — people who need it know where to look — in a quiet strip of its own.
-          The photo credits join it here: the closing strip is where a page files what it owes rather than what
-          it offers, and all three lines are the same 12px, so the strip reads as one line of small print. */}
-      <div className="relative border-t border-paper/12 bg-transparent md:bg-forest-700/60">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-cozy gap-y-tight px-4 py-2.5 text-[0.6875rem] text-paper/65 sm:px-6 sm:py-4 sm:text-xs">
-          <p>{copyright}</p>
+        <div className={s.rule} aria-hidden="true" />
+
+        {/* The small print: what the page owes rather than what it offers. The staff door keeps its place —
+            people who need it know where to look — as the quietest link on the card. */}
+        <div className={s.bar}>
+          {copyright ? <p>{copyright}</p> : null}
           {/* Every language, by its own name: the same choice as the header's selector, as plain links. */}
-          <LanguageSwitcher choices={config.locales} variant="list" />
-          {credits.length > 0 ? <PhotoCredits credits={credits} label={creditsLabel} /> : null}
-          <div className="flex flex-wrap items-center gap-x-cozy gap-y-tight">
+          <LanguageSwitcher choices={config.locales} variant="list" className={s.langs} />
+          <div className={s.doors}>
             {legalLinks.map((link) => (
-              <Link key={link.href} href={link.href} className="underline-offset-4 hover:text-paper hover:underline">
+              <Link key={link.href} href={link.href}>
                 {link.label}
               </Link>
             ))}
-            <Link href="/admin/login" className="underline-offset-4 hover:text-paper hover:underline">
-              {staffLabel}
-            </Link>
+            {staffLabel ? <Link href="/admin/login">{staffLabel}</Link> : null}
           </div>
         </div>
+        {credits.length > 0 ? <PhotoCredits credits={credits} label={creditsLabel} /> : null}
       </div>
     </footer>
   );
 }
 
-/** One contact detail: a gold glyph, then the value. A 44px row on a phone, where it is something to press. */
+/** One way to reach somebody: the glyph on a glass tile, then the value. A link when there is somewhere to go. */
 function ContactRow({
   href,
   icon,
@@ -298,16 +223,16 @@ function ContactRow({
 }: {
   href?: string;
   icon: ReactNode;
-  /** Another site (the Facebook page): a new tab, and nothing of this one sent along. */
+  /** Another site (WhatsApp, the Facebook page): a new tab, and nothing of this one sent along. */
   external?: boolean;
   children: ReactNode;
 }) {
   const inner = (
     <>
-      <span aria-hidden="true" className="flex-none text-gold-bright">
+      <span aria-hidden="true" className={s.tile}>
         {icon}
       </span>
-      {children}
+      <span className="min-w-0">{children}</span>
     </>
   );
 
@@ -318,34 +243,29 @@ function ContactRow({
           href={href}
           rel={external ? "noopener noreferrer" : "noopener"}
           target={external ? "_blank" : undefined}
-          className="flex min-h-11 items-center gap-snug text-paper/85 underline-offset-4 hover:text-paper hover:underline sm:min-h-9"
+          className={s.reach}
         >
           {inner}
         </a>
       ) : (
-        <span className="flex min-h-11 items-center gap-snug text-paper/85 sm:min-h-9">{inner}</span>
+        <span className={s.reach}>{inner}</span>
       )}
     </li>
   );
 }
 
-/**
- * The leaf of the mark, beside the wordmark. The reference draws a gold crescent under a green leaf; the
- * brand has no such asset as a component, so it is drawn here in the two brand colours, small and quiet,
- * and it is decoration — the wordmark beside it is what names the site.
- */
-function LeafMark() {
+/** Drawn pointing left — forward, in Arabic; the stylesheet turns it for the Latin sites. */
+function ArrowGlyph() {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-7 flex-none">
-      <path d="M20 4c-7.2.4-12 3.6-12 9a6 6 0 0 0 1.5 4C12.8 15.3 16 11.6 17.6 8c-1 4-4 8.2-7.2 10.6" fill="none" stroke="var(--color-leaf-soft)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M4.5 13.5c1.6 4 4.3 6 8 6.4" fill="none" stroke="var(--color-gold-bright)" strokeWidth="1.7" strokeLinecap="round" />
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path d="M16 10H4.5M9 5l-5 5 5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
 function PhoneGlyph() {
   return (
-    <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 20 20" className="size-[1.05rem]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       <path d="M17 13.8v2a1.3 1.3 0 0 1-1.5 1.3 13 13 0 0 1-5.6-2 12.6 12.6 0 0 1-3.9-3.9 13 13 0 0 1-2-5.7A1.3 1.3 0 0 1 5.3 4h2a1.3 1.3 0 0 1 1.3 1.1c.1.7.3 1.3.5 1.9a1.3 1.3 0 0 1-.3 1.4l-.8.8a10.4 10.4 0 0 0 3.8 3.8l.8-.8a1.3 1.3 0 0 1 1.4-.3c.6.2 1.2.4 1.9.5a1.3 1.3 0 0 1 1.1 1.4Z" />
     </svg>
   );
@@ -353,7 +273,7 @@ function PhoneGlyph() {
 
 function WhatsAppGlyph() {
   return (
-    <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 20 20" className="size-[1.05rem]" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       <path d="M3.6 16.4 4.7 13A7 7 0 1 1 7.3 15.5l-3.7.9Z" />
       <path d="M7.8 8c.2 1.2.7 2.2 1.6 3 .8.9 1.8 1.4 3 1.6l.7-1-1.6-.8-.7.6a5 5 0 0 1-1.8-1.8l.6-.7L8.8 7.3l-1 .7Z" />
     </svg>
@@ -362,7 +282,7 @@ function WhatsAppGlyph() {
 
 function MailGlyph() {
   return (
-    <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 20 20" className="size-[1.05rem]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       <rect x="2.5" y="4.5" width="15" height="11" rx="2" />
       <path d="m3 6 7 4.5L17 6" />
     </svg>
@@ -371,7 +291,7 @@ function MailGlyph() {
 
 function PinGlyph() {
   return (
-    <svg viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 20 20" className="size-[1.05rem]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       <path d="M10 17.5s5.5-4.6 5.5-9a5.5 5.5 0 1 0-11 0c0 4.4 5.5 9 5.5 9Z" />
       <circle cx="10" cy="8.4" r="2" />
     </svg>
@@ -402,11 +322,11 @@ function PinGlyph() {
  */
 function PhotoCredits({ credits, label }: { credits: { text: string; url: string | null }[]; label: string }) {
   return (
-    <p className="flex min-w-0 basis-full flex-wrap items-baseline gap-x-cozy gap-y-hair leading-5 sm:basis-auto">
+    <p className={s.credits}>
       {label ? <span>{label}:</span> : null}
       {credits.map((credit) =>
         credit.url ? (
-          <a key={credit.text} href={credit.url} dir="ltr" rel="noopener" className="underline-offset-2 hover:text-paper hover:underline">
+          <a key={credit.text} href={credit.url} dir="ltr" rel="noopener">
             {credit.text}
           </a>
         ) : (

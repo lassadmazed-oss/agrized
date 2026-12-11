@@ -1,0 +1,659 @@
+/* =================================================================================================
+ * «للتوانسة بالخارج» ON THE HOME PAGE — one light panel of its own (abroad-bridge.tsx says why).
+ *
+ * LIGHT ON PURPOSE. The page already has four dark forest panels; a fifth would be one more of the same
+ * thing. This one is the colour of the distance it is about: paper that turns to sky.
+ *
+ * TWO HALVES. The words — eyebrow, the title of the abroad page, one sentence, the four steps, two ways in
+ * — and a small sky card where the distance is drawn: a hand holding the grove on a phone, a paper plane
+ * crossing a dashed arc to a pin on a hill, and at each end the hour it is there.
+ *
+ * THE SKY CARD IS DRAWN IN ONE UNIT. Every piece is placed in `--u`, a hundredth of the drawing's width,
+ * measured from the card's foot — so the hand, the arc and the pin keep their places relative to each other
+ * whatever shape the card takes, and the card decides only how big the drawing is: as wide as the card, or
+ * as tall as it, whichever runs out first (the card is a size container for that). On a phone the drawing
+ * takes the card's left three fifths and the two hours stand in the room beside it.
+ *
+ * ONE PROPERTY PER CAUSE, as in the depth scene: `translate` answers the scroll (the entrance, where the
+ * browser has view timelines), `rotate`/`transform` answer time (the float, the flight). Nothing animated
+ * is anything but transform or opacity. No filter on a moving layer.
+ *
+ * A CSS MODULE: the names are this panel's and leave with it.
+ * ============================================================================================== */
+
+.section {
+  position: relative;
+  z-index: 1;
+  max-inline-size: 80rem; /* the measure of the bands above and below it (.gv-wrap, grove.css) */
+  margin-inline: auto;
+  padding: clamp(0.25rem, 1.2vw, 0.75rem) clamp(1rem, 4vw, 2.5rem) clamp(1.5rem, 4vw, 3rem);
+}
+
+.panel {
+  --ink: #12331d;
+  --soft: #4c5a50;
+  --forest: #1f4a2c;
+  --gold: #b88a22;
+  --round: clamp(1.75rem, 3.2vw, 2.5rem);
+  --inset: 0.6rem;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 0.35rem;
+  padding: var(--inset);
+  border: 1px solid #fff;
+  border-radius: var(--round);
+  background: linear-gradient(155deg, #fdfefc 0%, #eef6f3 54%, #f8f2e2 100%);
+  box-shadow:
+    inset 0 2px 0 #fff,
+    0 50px 90px -60px rgb(20 60 70 / 0.55);
+  color: var(--ink);
+}
+
+/* ---- THE WORDS ---------------------------------------------------------------------------------- */
+.words {
+  display: grid;
+  align-content: center;
+  gap: 0.7rem;
+  min-inline-size: 0;
+  padding: 0.6rem 0.6rem 0.7rem;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid rgb(31 74 44 / 0.12);
+  border-radius: 99px;
+  background: #fff;
+  color: var(--forest);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.eyebrowMark {
+  inline-size: 0.95rem;
+  block-size: 0.95rem;
+  color: var(--gold);
+}
+.title {
+  margin: 0;
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: clamp(1.45rem, 3.1vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.38;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+.lead {
+  max-inline-size: 34rem;
+  margin: 0;
+  color: var(--soft);
+  font-size: clamp(0.92rem, 1.25vw, 1.05rem);
+  line-height: 1.8;
+}
+
+/* the four steps */
+.stepsBlock {
+  display: grid;
+  gap: 0.5rem;
+}
+/* The line that introduces the steps is for a screen with room (56rem up): on a phone the title and the
+   sentence above have just said it, and the panel has one screen to fit in. */
+.stepsTitle {
+  display: none;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  color: var(--forest);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.stepsTitle::after {
+  flex: 1;
+  block-size: 1px;
+  background: linear-gradient(to left, rgb(31 74 44 / 0.2), transparent);
+  content: "";
+}
+.stepsTitle:dir(ltr)::after {
+  background: linear-gradient(to right, rgb(31 74 44 / 0.2), transparent);
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #fff;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.74);
+  box-shadow: 0 10px 22px -18px rgb(20 60 70 / 0.6);
+  transition:
+    translate 0.3s var(--ease),
+    box-shadow 0.3s var(--ease);
+}
+.stepArt {
+  position: relative;
+  flex: none;
+  inline-size: 2.35rem;
+  block-size: 2.35rem;
+}
+.stepArt img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+/* The step's number, on the object's shoulder. */
+.stepArt i {
+  position: absolute;
+  inset-block-start: -0.3rem;
+  inset-inline-start: -0.35rem;
+  display: grid;
+  place-items: center;
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  border-radius: 50%;
+  background: var(--forest);
+  color: #fff;
+  font-size: 0.62rem;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+}
+.stepWords {
+  display: grid;
+  gap: 0.1rem;
+  min-inline-size: 0;
+}
+/* A step's name can be one long word («Unterschreiben») in a tile 150px wide: it breaks at a syllable
+   rather than run under the next tile. */
+.stepWords b {
+  overflow-wrap: anywhere;
+  font-size: clamp(0.86rem, 3.9vw, 0.95rem);
+  font-weight: 800;
+  line-height: 1.35;
+  hyphens: auto;
+}
+/* The sentence under a step's name is for a screen with room: on a phone the four names with their numbers
+   are the whole path, and the page this panel opens tells the rest. */
+.stepWords small {
+  display: none;
+  color: var(--soft);
+  font-size: 0.78rem;
+  line-height: 1.65;
+}
+
+/* the two ways in */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 0.15rem;
+}
+.cta,
+.ghost {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: 2.85rem;
+  padding: 0 1.2rem;
+  border-radius: 99px;
+  font-size: 0.93rem;
+  line-height: 1.3;
+  text-decoration: none;
+  transition:
+    translate 0.25s var(--ease),
+    box-shadow 0.25s var(--ease),
+    background-color 0.25s;
+}
+.cta {
+  background: linear-gradient(180deg, #25572f, #173b21);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.2),
+    0 14px 26px -14px rgb(20 60 30 / 0.85);
+  color: #fff;
+  font-weight: 800;
+}
+.ghost {
+  border: 1px solid rgb(31 74 44 / 0.16);
+  background: rgb(255 255 255 / 0.82);
+  color: var(--forest);
+  font-weight: 700;
+}
+.ctaArrow,
+.ghostMark {
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+}
+.ctaArrow {
+  transition: translate 0.25s var(--ease);
+}
+/* The arrow file points left: forward on the Arabic site, backward on the others. */
+.ctaArrow:dir(ltr) {
+  scale: -1 1;
+}
+.cta:focus-visible,
+.ghost:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.cta:active,
+.ghost:active {
+  translate: 0 1px;
+}
+@media (hover: hover) {
+  .cta:hover {
+    translate: 0 -2px;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.2),
+      0 20px 30px -14px rgb(20 60 30 / 0.85);
+  }
+  .cta:hover .ctaArrow {
+    translate: -4px 0;
+  }
+  .cta:hover .ctaArrow:dir(ltr) {
+    translate: 4px 0;
+  }
+  .ghost:hover {
+    translate: 0 -2px;
+    background: #fff;
+  }
+  .step:hover {
+    translate: 0 -2px;
+    box-shadow: 0 16px 26px -18px rgb(20 60 70 / 0.7);
+  }
+}
+
+/* ---- THE SKY CARD --------------------------------------------------------------------------------- */
+.scene {
+  /* The drawing is 100u wide and 100u tall. On a phone it takes three fifths of the card, from its left
+     edge — or the card's whole height, whichever runs out first. */
+  --u: min(0.6cqw, 1cqh);
+  --x0: 0px;
+
+  position: relative;
+  order: -1; /* above the words on a phone: a picture, then what it means */
+  overflow: hidden;
+  container-type: size;
+  /* A height of its own, not an aspect ratio: a ratio hands a capped height back to the width, and the
+     card then shrinks to a stamp in the corner of a wide screen. */
+  block-size: clamp(10.5rem, 50vw, 12rem);
+  border-radius: calc(var(--round) - var(--inset));
+  background: linear-gradient(180deg, #bcdbe7 0%, #d8ebee 48%, #f4ead0 100%);
+}
+.scene > * {
+  position: absolute;
+}
+
+/* the sun the hill stands in */
+.glow {
+  left: calc(var(--x0) + 53 * var(--u));
+  bottom: calc(57 * var(--u));
+  inline-size: calc(54 * var(--u));
+  block-size: calc(54 * var(--u));
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 247 214 / 0.95) 0%, rgb(255 238 178 / 0.5) 38%, transparent 70%);
+  animation: ab-glow 7s ease-in-out infinite;
+}
+
+/* the flight: a dashed arc from the phone up to the hill, and the plane that keeps crossing it.
+   The hill stands HIGHER than the phone (a card is often taller than it is wide, and a level flight left its
+   upper third empty), so the arc is not a half-circle: it is the part of a circle — centre (57.5u, 65u),
+   radius 26.2u — from 105° left of its top, over the phone, to 60° right of it, in the hill. Those two
+   angles are in the ring's mask and in `ab-fly`; move one and move the other. */
+.route {
+  left: calc(var(--x0) + 31.3 * var(--u));
+  bottom: calc(38.8 * var(--u));
+  inline-size: calc(52.4 * var(--u));
+  block-size: calc(52.4 * var(--u));
+}
+.route::before {
+  position: absolute;
+  inset: 0;
+  border: max(1.5px, 0.55 * var(--u)) dashed rgb(31 74 44 / 0.42);
+  border-radius: 50%;
+  content: "";
+  -webkit-mask: conic-gradient(from -105deg, #000 0deg 165deg, transparent 165deg);
+  mask: conic-gradient(from -105deg, #000 0deg 165deg, transparent 165deg);
+}
+/* The plane stands on the circle's top and the whole arm turns about the centre, so it follows the arc and
+   its nose follows the tangent without a path to maintain. */
+.plane {
+  position: absolute;
+  inset: 0;
+  rotate: -105deg;
+  opacity: 0;
+  animation: ab-fly 9s cubic-bezier(0.45, 0.05, 0.4, 1) infinite;
+}
+.plane img {
+  position: absolute;
+  inset-block-start: 0;
+  left: 50%;
+  inline-size: calc(15 * var(--u));
+  block-size: auto;
+  /* The file's nose points up and to the right, as the flight goes; a few degrees level it on the arc. */
+  transform: translate(-50%, -56%) rotate(14deg);
+}
+
+.pin {
+  left: calc(var(--x0) + 68 * var(--u));
+  bottom: calc(71 * var(--u));
+  inline-size: calc(24 * var(--u));
+  block-size: auto;
+  transform-origin: 50% 100%;
+  animation: ab-bob 6s ease-in-out infinite;
+}
+
+/* The hand comes in from the card's foot, sleeve beyond the edge: nothing here hangs in the air. */
+.hand {
+  left: calc(var(--x0) - 2 * var(--u));
+  bottom: calc(-17 * var(--u));
+  inline-size: calc(50 * var(--u));
+  block-size: auto;
+  transform-origin: 20% 100%;
+  animation: ab-hold 8s ease-in-out infinite;
+}
+
+/* the two hours */
+.chip {
+  display: grid;
+  justify-items: start;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid rgb(255 255 255 / 0.95);
+  border-radius: 0.9rem;
+  background: rgb(255 255 255 / 0.8);
+  box-shadow: 0 12px 24px -16px rgb(20 60 70 / 0.7);
+  line-height: 1.35;
+}
+.chipLabel {
+  color: var(--soft);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+.chipTime {
+  color: var(--ink);
+  font-size: 1.08rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.chipPlace {
+  color: var(--gold);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.chipPromise {
+  color: var(--forest);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+/* On a phone the hours stand in the room beside the drawing: one from the card's top, one from its foot.
+   The sentence that stands in for the second hour is four lines in French on a 360px screen — the sizes
+   above and the room here are what keep it off the first. */
+.chipTunis {
+  top: 6cqh;
+  right: 3cqw;
+}
+.chipYou {
+  right: 3cqw;
+  bottom: 6cqh;
+  max-inline-size: 37cqw;
+}
+/* «It is that hour there now»: a small living point on the grove's clock. */
+.chipTunis .chipLabel::before {
+  display: inline-block;
+  inline-size: 0.4rem;
+  block-size: 0.4rem;
+  margin-inline-end: 0.35rem;
+  border-radius: 50%;
+  background: #3f8f3a;
+  box-shadow: 0 0 0 0 rgb(63 143 58 / 0.5);
+  content: "";
+  animation: ab-live 2.4s ease-out infinite;
+}
+
+/* ---- A WIDE COLUMN THAT IS STILL ONE COLUMN (a tablet upright): a taller card, and air at its sides ------ */
+@media (40rem <= width < 56rem) {
+  .scene {
+    --x0: 7cqw;
+    block-size: 15rem;
+  }
+  .chipTunis,
+  .chipYou {
+    right: 7cqw;
+  }
+  .chipYou {
+    max-inline-size: 30cqw;
+  }
+}
+
+/* ---- FROM 56rem UP: the words and the sky side by side ------------------------------------------------- */
+@media (width >= 56rem) {
+  .panel {
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .words {
+    gap: 0.95rem;
+    padding: clamp(1.25rem, 2.4vw, 2.1rem) clamp(1.1rem, 2.4vw, 2.1rem);
+  }
+  .stepsTitle {
+    display: flex;
+  }
+  .steps {
+    gap: 0.55rem;
+  }
+  .step {
+    align-items: flex-start;
+    padding: 0.65rem 0.75rem;
+  }
+  .stepArt {
+    inline-size: 2.9rem;
+    block-size: 2.9rem;
+  }
+  .stepWords small {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+  .cta,
+  .ghost {
+    flex: none;
+    min-block-size: 3rem;
+    padding-inline: 1.45rem;
+  }
+
+  .scene {
+    /* The drawing fills the card: as wide as it, or as tall, whichever runs out first — and centred. */
+    --u: min(1cqw, 1cqh);
+    --x0: calc((100cqw - 100 * var(--u)) / 2);
+    order: 0;
+    block-size: auto;
+    min-block-size: 24rem;
+  }
+  /* Hung under the hill by its TOP edge, so its height — a language's business — never reaches the hill. */
+  .chipTunis {
+    top: calc(100cqh - 68 * var(--u));
+    right: calc(var(--x0) + 3 * var(--u));
+  }
+  .chipYou {
+    right: auto;
+    bottom: calc(11 * var(--u));
+    left: calc(var(--x0) + 50 * var(--u));
+    max-inline-size: calc(47 * var(--u));
+  }
+  .chipLabel {
+    font-size: 0.72rem;
+  }
+  .chipTime {
+    font-size: 1.3rem;
+  }
+  .chipPromise {
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+  .step {
+    gap: 0.65rem;
+  }
+  .stepWords b {
+    font-size: 0.98rem;
+  }
+}
+
+/* ---- TIME ------------------------------------------------------------------------------------------- */
+@keyframes ab-fly {
+  0% {
+    rotate: -105deg;
+    opacity: 0;
+  }
+  7% {
+    opacity: 1;
+  }
+  58% {
+    opacity: 1;
+  }
+  66%,
+  100% {
+    rotate: 58deg;
+    opacity: 0;
+  }
+}
+@keyframes ab-hold {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-1.2%) rotate(-1deg);
+  }
+}
+@keyframes ab-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3%);
+  }
+}
+@keyframes ab-glow {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+@keyframes ab-live {
+  0% {
+    box-shadow: 0 0 0 0 rgb(63 143 58 / 0.5);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 0.45rem rgb(63 143 58 / 0);
+  }
+}
+
+/* ---- THE SCROLL: the panel arrives in pieces, where the browser can tie an animation to the view --------- */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .words > *,
+    .scene {
+      animation: ab-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+    .hand {
+      animation:
+        ab-hold 8s ease-in-out infinite,
+        ab-hand-in linear both;
+      animation-timeline: auto, view();
+      animation-range:
+        normal,
+        entry 10% cover 32%;
+    }
+    .pin {
+      animation:
+        ab-bob 6s ease-in-out infinite,
+        ab-pin-in linear both;
+      animation-timeline: auto, view();
+      animation-range:
+        normal,
+        entry 20% cover 34%;
+    }
+  }
+}
+@keyframes ab-rise {
+  from {
+    opacity: 0;
+    translate: 0 1.4rem;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes ab-hand-in {
+  from {
+    translate: 0 22%;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@keyframes ab-pin-in {
+  from {
+    opacity: 0;
+    translate: 0 -30%;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+/* ---- STILLNESS ---------------------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .glow,
+  .pin,
+  .hand,
+  .chipTunis .chipLabel::before {
+    animation: none;
+  }
+  /* The plane rests near the top of its arc instead of crossing it. */
+  .plane {
+    rotate: -18deg;
+    opacity: 1;
+    animation: none;
+  }
+  .step,
+  .cta,
+  .ghost,
+  .ctaArrow {
+    transition: none;
+  }
+}

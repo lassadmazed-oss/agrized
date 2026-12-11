@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 
 import { signIn, type SignInState } from "./actions";
+import { PasswordField } from "@/components/site/password-field";
 
 export function LoginForm({ next }: { next: string }) {
   const [state, formAction, pending] = useActionState<SignInState, FormData>(signIn, { error: null, email: "" });
@@ -37,7 +38,7 @@ export function LoginForm({ next }: { next: string }) {
         <label htmlFor="password" className="label">
           كلمة السر
         </label>
-        <input id="password" name="password" type="password" dir="ltr" autoComplete="current-password" required className="field text-left" />
+        <PasswordField id="password" name="password" autoComplete="current-password" required showLabel="أظهر كلمة السر" hideLabel="أخفِ كلمة السر" />
       </div>
 
       <button type="submit" disabled={pending} className="btn btn-primary w-full">

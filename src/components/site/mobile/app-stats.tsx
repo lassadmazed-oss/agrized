@@ -1,3 +1,5 @@
+import { Icon, type IconName } from "@/components/site/icon";
+
 /**
  * The four tiles under the hero card on a phone (owner, 2026-09-21, from an AgriZed app mock-up): the trees,
  * the people, the land and the reach.
@@ -24,16 +26,7 @@ export type AppStat = {
   icon: "tree" | "people" | "land" | "place";
 };
 
-const ICONS: Record<AppStat["icon"], React.ReactNode> = {
-  tree: (
-    <path d="M12 3c-2.2 0-4 1.8-4 4 0 .3 0 .6.1.8A3.5 3.5 0 0 0 6 11c0 1.9 1.6 3.5 3.5 3.5H11V21h2v-6.5h1.5C16.4 14.5 18 12.9 18 11a3.5 3.5 0 0 0-2.1-3.2c.1-.2.1-.5.1-.8 0-2.2-1.8-4-4-4Z" />
-  ),
-  people: (
-    <path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.5 1a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM3 19a6 6 0 0 1 12 0v1H3v-1Zm13.5-4.5c2.5 0 4.5 1.7 4.5 4V20h-4.2v-1a7.4 7.4 0 0 0-1.6-4.6c.4-.1.8-.1 1.3-.1Z" />
-  ),
-  land: <path d="M3 18 8.5 9l4 5.5L15 11l6 7H3Zm3.5-9A2.25 2.25 0 1 0 6.5 4.5a2.25 2.25 0 0 0 0 4.5Z" />,
-  place: <path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />,
-};
+const ICONS: Record<AppStat["icon"], IconName> = { tree: "tree", people: "people", land: "area", place: "pin" };
 
 export function AppStats({ stats }: { stats: readonly AppStat[] }) {
   const shown = stats.filter((stat) => stat.value !== null);
@@ -53,9 +46,7 @@ export function AppStats({ stats }: { stats: readonly AppStat[] }) {
           className="card rise flex flex-col items-center gap-0.5 px-1 py-3 text-center"
           style={{ animationDelay: `${index * 90}ms` }}
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="float size-5 fill-forest">
-            {ICONS[stat.icon]}
-          </svg>
+          <Icon name={ICONS[stat.icon]} className="float size-5 text-forest" />
           <p className="font-display text-[1.375rem] font-bold leading-none text-forest tabular-nums">
             {stat.growing ? "+" : ""}
             {stat.figure}

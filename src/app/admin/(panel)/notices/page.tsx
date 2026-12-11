@@ -126,7 +126,6 @@ function NoticeList({ title, notices }: { title: string; notices: Notice[] }) {
                 <span className="text-sm font-semibold text-ink">{KIND[notice.kind]}</span>
                 <span className="text-xs text-muted">
                   {notice.kind === "journey" ? `بعد ${notice.after_days} يوم من التسجيل` : AUDIENCE[notice.audience]}
-                  {notice.pop ? " · كارت عند الوصول" : ""}
                 </span>
                 <span className="ms-auto text-[0.6875rem] text-muted">
                   {notice.published_at ? `منشور ${formatDateTime(notice.published_at)}` : formatDateTime(notice.created_at)}
@@ -214,9 +213,9 @@ function NoticeForm({ notice }: { notice?: Notice }) {
           <input name="image" dir="ltr" defaultValue={notice?.image ?? ""} className="field field-sm w-full" />
         </label>
       </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="pop" defaultChecked={notice?.pop ?? false} /> يطلع كارت مرّة كي يجي الزائر (موش كان في الجرس)
-      </label>
+      {/* «يطلع كارت مرّة كي يجي الزائر» was here. The site draws no such card any more (owner, 2026-12-11:
+          «remove any of these popups, we have only notification to do this»), so the box is gone with it:
+          a notice is read in the bell. */}
     </ActionForm>
   );
 }

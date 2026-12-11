@@ -1,0 +1,132 @@
+/* ==================================================================================================
+   THE FOUR LATIN LANGUAGES — what French, German, Italian and English need that Arabic does not.
+
+   The site is drawn in Arabic, on a phone, and every box on it was sized around Arabic words. The same
+   sentence is half as long again in French and can be one 25-letter word in German
+   («Investitionsmöglichkeiten»), so boxes that hold their Arabic comfortably were found overflowing in the
+   other four (owner, 2026-12-11: «fix the design problems in the other languages»). Measured on the home
+   page at 375px with scratchpad checkers that walk the page and report every box that crosses the window
+   and every pair of labels that run into each other:
+
+     · the hero's two buttons hung 13px off BOTH edges of the window in German, 8px in English;
+     · three service tiles had their label lying across the next tile («Bodenbearbeitung»);
+     · the offers' title ran off both sides of the screen in German;
+     · an offer's price was overprinted by the label beside it («4.451 TND» / «Olivenbäume frei») in
+       German, English and French;
+     · two labels of the journey touched («Besichtigen» «Bestätigen»).
+
+   WHY ONE FILE, AND WHY HERE. Each fix belongs to a band whose stylesheet another session owns and is
+   still editing (globals `.hs`, grove.css, showcase.css, stage.css). Everything below is scoped to
+   `html:not(:lang(ar))`, which outranks the rule it corrects whatever the order the sheets load in, and
+   which cannot touch the Arabic page by construction. When a band is redrawn, its Latin correction is found
+   here by the band's class name, not scattered through five files.
+
+   The faces themselves are not here: globals.css («THE THREE ROLES») decides those.
+   ================================================================================================== */
+
+/* 1 · A WORD THAT DOES NOT FIT BREAKS, WITH A HYPHEN WHERE THE LANGUAGE HAS ONE ---------------------
+   Arabic never needed this: its words are short and its line breaks are free. `hyphens: auto` follows the
+   page's `lang`, which the root layout sets. The limit keeps it to the long words only (twelve letters,
+   five kept on each side), so an ordinary French paragraph is not peppered with hyphens. `break-word` is
+   the net under it, for a browser without that language's dictionary: the word still breaks, unhyphenated,
+   rather than leave its box. */
+html:not(:lang(ar)) body {
+  overflow-wrap: break-word;
+  hyphens: auto;
+  hyphenate-limit-chars: 12 5 5;
+}
+
+/* 2 · THE SHOWCASE READS IN THE PAGE'S LATIN FACE ---------------------------------------------------
+   The offers, the four steps and the figures band carry a face of their own (Readex Pro, chosen because
+   its ARABIC matches the reference's ink). Its Latin is a second, wider sans standing between bands set in
+   the page's — two sans faces on one screen, and the wider one in the tightest boxes. */
+html:not(:lang(ar)) :is(.showcase-flow, .stg) {
+  font-family: var(--font-sans);
+}
+
+/* 3 · THE HERO'S TWO BUTTONS, ON A PHONE -------------------------------------------------------------
+   Side by side and unbreakable, they are 391px of German in a 375px window. Tighter first, and sized by
+   the window: at 3.5vw the German and the English pair both fit the 339px the hero gives them on a 375px
+   phone (measured: 337px), and grow back to the Arabic size by 412px. If a narrower phone still cannot
+   hold the two, the second button goes under the first instead of off the glass. */
+@media (width < 48rem) {
+  html:not(:lang(ar)) .hs-actions {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  html:not(:lang(ar)) .hs-btn {
+    gap: 0.45em;
+    padding-inline: 0.7rem;
+    font-size: clamp(0.8rem, 3.5vw, 0.9rem);
+  }
+}
+
+/* 4 · THE SERVICE TILES ------------------------------------------------------------------------------
+   Three to a row on a phone, each about 93px of room: «Produktionsberichte» is 150px at the Arabic size.
+   A size down, tighter leading, and the word may break inside the tile. */
+html:not(:lang(ar)) .gv-care__label {
+  max-inline-size: 100%;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  hyphenate-limit-chars: 8 4 4;
+}
+html:not(:lang(ar)) .gv-care__item {
+  padding-inline: 0.3rem;
+}
+@media (width >= 48rem) {
+  html:not(:lang(ar)) .gv-care__label {
+    font-size: 0.84rem;
+  }
+}
+/* German again: its service names are single compounds, and a compound cannot wrap at a space. At this size
+   the eleven-letter ones («Bewässerung», «Überwachung», «Rückschnitt») sit whole in a phone's tile, so only
+   the two longest have to break at all — and those break at a syllable wherever the browser has German's
+   dictionary (every phone does). On a wide screen the size is the one «Produktionsberichte» fits at. */
+html:lang(de) .gv-care__label {
+  font-size: 0.71rem;
+}
+@media (width >= 48rem) {
+  html:lang(de) .gv-care__label {
+    font-size: 0.76rem;
+  }
+}
+
+/* 5 · AN OFFER'S THREE FIGURES -----------------------------------------------------------------------
+   «زيتونة متاحة» is two short words on one line; «olive trees available» is three and was forced onto one
+   too, over the price. It takes two lines here, and the count above it stays where it was. */
+html:not(:lang(ar)) .showcase-fact__label {
+  max-inline-size: calc(64 * var(--u));
+  margin-top: calc(3 * var(--u));
+  font-size: calc(8.6 * var(--u));
+  line-height: calc(9.6 * var(--u));
+  white-space: normal;
+  text-wrap: balance;
+  hyphens: manual;
+}
+html:not(:lang(ar)) .showcase-fact__price {
+  font-size: calc(13 * var(--u));
+}
+
+/* 6 · THE OFFERS' AND THE STEPS' TITLES, ON A PHONE --------------------------------------------------
+   German only: one of its words is the width of the screen at the size the others are set in. */
+@media (max-width: 63.99rem) {
+  html:lang(de) .showcase-title {
+    font-size: calc(20 * var(--u));
+    line-height: calc(25 * var(--u));
+  }
+}
+
+/* 7 · THE JOURNEY'S SEVEN LABELS ---------------------------------------------------------------------
+   Four to a row on a phone. A size down, and room for a long verb to break. */
+html:not(:lang(ar)) .gv-step__label {
+  max-inline-size: 100%;
+  padding-inline: 0.15rem;
+  font-size: 0.76rem;
+  line-height: 1.3;
+  hyphenate-limit-chars: 9 4 4;
+}
+@media (width >= 48rem) {
+  html:not(:lang(ar)) .gv-step__label {
+    font-size: 0.8rem;
+  }
+}

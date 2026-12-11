@@ -1,0 +1,57 @@
+/*
+ * THE SURVEY SHEET UNDER A PAGE'S HEAD (owner, 2026-12-11: «add different texture in the hero section to
+ * make it more interesting»).
+ *
+ * Contour lines of a piece of land — a picture file generated for the site, used as a MASK so the ink is
+ * ours: forest at the reading start, turning leaf, then gold. Two warm lights sit under it. It covers the
+ * head of the page only and fades out before the content, so cards, photographs and the form stay clean.
+ *
+ * Put `topo` on the page's root box. The layer is wider than the box — the window, less half a rem a side,
+ * which is the room a scrollbar takes out of `100vw`, so it never makes the page scroll sideways — and it
+ * starts above the box, under the site's bar.
+ */
+.topo {
+  position: relative;
+  isolation: isolate;
+}
+.topo::before,
+.topo::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block-start: -6.5rem;
+  inset-inline: calc(50% - 50vw + 0.5rem);
+  block-size: 27rem;
+  pointer-events: none;
+}
+.topo::before {
+  background: linear-gradient(100deg, #b8862b 0%, #3f8f3a 38%, #14391f 100%);
+  opacity: 0.2;
+  -webkit-mask:
+    url("/texture/topo-wide.webp") 50% 0 / 1500px auto repeat-x,
+    linear-gradient(180deg, #000 0%, #000 34%, transparent 96%);
+  -webkit-mask-composite: source-in;
+  mask:
+    url("/texture/topo-wide.webp") 50% 0 / 1500px auto repeat-x,
+    linear-gradient(180deg, #000 0%, #000 34%, transparent 96%);
+  mask-composite: intersect;
+}
+.topo::after {
+  z-index: -2;
+  background:
+    radial-gradient(38rem 15rem at 22% 24%, rgb(214 170 78 / 0.22), transparent 70%),
+    radial-gradient(34rem 14rem at 80% 10%, rgb(63 143 58 / 0.15), transparent 70%);
+  /* faded at its two sides, so the layer never draws an edge where it stops short of the window */
+  -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+@media (width < 48rem) {
+  .topo::before,
+  .topo::after {
+    block-size: 19rem;
+  }
+  .topo::before {
+    -webkit-mask-size: 900px auto, auto;
+    mask-size: 900px auto, auto;
+  }
+}

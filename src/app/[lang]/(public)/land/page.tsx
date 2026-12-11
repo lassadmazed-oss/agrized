@@ -33,7 +33,7 @@ export default async function LandOfferPage() {
   return (
     <>
       {access === "preview" ? <PreviewBanner /> : null}
-      <Texts prefixes={["ui.land.", "ui.prefill."]}>
+      <Texts prefixes={["ui.land.", "ui.prefill.", "ui.format."]}>
         <LandOfferForm
           prefill={prefill}
           governorates={config.governorates}

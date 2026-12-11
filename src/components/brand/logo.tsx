@@ -25,6 +25,10 @@ export function LogoMark({ className = "h-10 w-auto" }: { className?: string }) 
       alt=""
       width={512}
       height={500}
+      // The mark is drawn about 40px tall wherever it is used. Without `sizes` the optimizer offers only
+      // "512 wide" and "twice that", and every phone downloaded the 1080px file for it (measured 2026-12-11:
+      // 74 KB on the first screen). With it, the browser asks for the 96 or 128px one.
+      sizes="48px"
       priority
       className={className}
     />

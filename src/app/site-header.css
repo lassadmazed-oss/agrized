@@ -1,0 +1,854 @@
+/* =================================================================================================
+ * THE SITE'S BAR (owner, 2026-12-11: «redesign the header completely, something better, more animation,
+ * and a nice version for mobile»). Markup: components/site/site-header.tsx. Motion facts
+ * (`data-scrolled`, `data-deep`, `data-away`, the glider's box): site-header-motion.tsx.
+ *
+ * Unlayered on purpose: the tools in the bar (language, bell, share) are shared components that arrive
+ * with utility classes of their own, and an unlayered rule is what restyles them here without touching
+ * how they look anywhere else. `.site-header` (globals.css) still owns WHERE the bar is.
+ *
+ * Two bars in one file:
+ *   below 48rem  a floating capsule of glass, a thumb tall;
+ *   from 48rem   one floating pill of glass.
+ * ================================================================================================= */
+.hx {
+  --hx-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --hx-spring: cubic-bezier(0.34, 1.4, 0.5, 1);
+  --hx-ink: #14391f;
+  font-family: var(--font-stage), var(--font-sans);
+  color: var(--hx-ink);
+  transition: translate 0.45s var(--hx-ease);
+}
+
+.hx-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 3.6rem;
+  padding: 0.4rem 0.85rem;
+  border-block-end: 1px solid rgb(20 57 31 / 0.08);
+  background: rgb(250 248 241 / 0.8);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  transition:
+    min-block-size 0.4s var(--hx-ease),
+    padding 0.4s var(--hx-ease),
+    max-inline-size 0.55s var(--hx-ease),
+    background-color 0.4s,
+    box-shadow 0.4s,
+    border-color 0.4s;
+  animation: hx-drop 0.8s var(--hx-ease) both;
+}
+.hx[data-scrolled] .hx-bar {
+  min-block-size: 3.1rem;
+  background: rgb(250 248 241 / 0.92);
+  box-shadow: 0 14px 30px -22px rgb(22 56 33 / 0.55);
+}
+
+/* the lockup ------------------------------------------------------------------------------------- */
+.hx-brand {
+  display: flex;
+  flex: none;
+  /* A drawing, not a sentence: the mark is on the left of the Latin name in every language. */
+  direction: ltr;
+  align-items: center;
+  gap: 0.55rem;
+  border-radius: 1rem;
+  text-decoration: none;
+  animation: hx-in 0.7s 0.15s var(--hx-ease) both;
+}
+.hx-brand__mark {
+  inline-size: auto;
+  block-size: 2.4rem;
+  transform-origin: 50% 92%;
+  transition:
+    block-size 0.4s var(--hx-ease),
+    transform 0.5s var(--hx-spring);
+}
+.hx-brand:hover .hx-brand__mark {
+  animation: hx-sway 1.6s ease-in-out;
+}
+.hx-brand__words {
+  display: flex;
+  flex-direction: column;
+}
+.hx-brand__name {
+  font-size: 1.3rem;
+  line-height: 1;
+  transition: font-size 0.4s var(--hx-ease);
+}
+/* The promise under the name. It folds away, not out: a row that goes from 1fr to 0fr takes its height
+   with it, so the bar condenses in one movement. */
+.hx-brand__tag {
+  display: grid;
+  grid-template-rows: 1fr;
+  direction: rtl;
+  margin-block-start: 0.2rem;
+  font-family: var(--font-sans);
+  font-size: 0.69rem;
+  line-height: 1.25;
+  color: var(--color-muted);
+  white-space: nowrap;
+  transition:
+    grid-template-rows 0.4s var(--hx-ease),
+    margin 0.4s var(--hx-ease),
+    opacity 0.3s;
+}
+.hx-brand__tag:dir(ltr) {
+  direction: ltr;
+}
+.hx-brand__tag > span {
+  min-block-size: 0;
+  overflow: hidden;
+  text-align: start;
+}
+.hx[data-scrolled] .hx-brand__tag {
+  grid-template-rows: 0fr;
+  margin-block-start: 0;
+  opacity: 0;
+}
+.hx[data-scrolled] .hx-brand__mark {
+  block-size: 2rem;
+}
+
+/* the sections ----------------------------------------------------------------------------------- */
+.hx-nav {
+  position: relative;
+  display: none;
+  min-inline-size: 0;
+}
+.hx-nav ul {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hx-nav li {
+  animation: hx-in 0.6s calc(0.25s + var(--i, 0) * 0.06s) var(--hx-ease) both;
+}
+.hx-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+  padding-inline: clamp(0.7rem, 1.05vw, 1.1rem);
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-decoration: none;
+  color: #2a3a2f;
+  transition: color 0.3s;
+}
+.hx-link .ico {
+  flex: none;
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+  color: var(--color-forest);
+  transition:
+    color 0.3s,
+    transform 0.45s var(--hx-spring);
+}
+.hx-link:hover .ico {
+  transform: translateY(-2px) scale(1.12);
+}
+/* Before the script has measured anything — and for a reader without it — the current section is simply
+   filled. Once the glider is live it carries the fill, and the links only change their ink. */
+.hx-nav:not([data-live]) .hx-link[aria-current="page"],
+body:has([data-page="home"]) .hx-nav:not([data-live]) .hx-link[data-nav="home"] {
+  background: var(--hx-ink);
+  color: #fff;
+}
+.hx-nav:not([data-live]) .hx-link[aria-current="page"] .ico,
+body:has([data-page="home"]) .hx-nav:not([data-live]) .hx-link[data-nav="home"] .ico,
+.hx-nav[data-live] .hx-link[data-on] .ico {
+  color: #f0d57e;
+}
+.hx-nav[data-live] .hx-link[data-on] {
+  color: #fff;
+}
+.hx-nav__pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  inline-size: var(--pill-w, 0);
+  block-size: var(--pill-h, 0);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #1d4a2a, #123219);
+  box-shadow:
+    0 12px 22px -12px rgb(16 44 24 / 0.85),
+    inset 0 1px 0 rgb(255 255 255 / 0.14);
+  opacity: 0;
+  translate: var(--pill-x, 0) var(--pill-y, 0);
+  transition:
+    translate 0.5s var(--hx-spring),
+    inline-size 0.45s var(--hx-ease),
+    block-size 0.3s,
+    opacity 0.3s;
+  pointer-events: none;
+}
+.hx-nav[data-live] .hx-nav__pill {
+  opacity: 1;
+}
+
+/* the tools -------------------------------------------------------------------------------------- */
+.hx-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.45rem;
+  margin-inline-start: auto;
+  animation: hx-in 0.7s 0.35s var(--hx-ease) both;
+}
+/* One shape for every control in the bar, whoever wrote it: the language trigger and the share trigger
+   take `.hx-tool`; the bell is a shared component and is reached through its wrapper. */
+.hx-tools > .hx-tool,
+.hx-tools > div > button,
+.hx-door {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  inline-size: auto;
+  min-inline-size: 2.6rem;
+  block-size: 2.6rem;
+  padding-inline: 0;
+  border: 1px solid rgb(20 57 31 / 0.1);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.72);
+  color: var(--hx-ink);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    translate 0.35s var(--hx-spring),
+    background-color 0.25s,
+    border-color 0.25s,
+    box-shadow 0.25s;
+}
+.hx-tools > .hx-tool:hover,
+.hx-tools > div > button:hover,
+.hx-door:hover {
+  translate: 0 -2px;
+  border-color: rgb(20 57 31 / 0.22);
+  background: #fff;
+  box-shadow:
+    0 12px 20px -14px rgb(22 56 33 / 0.6),
+    inset 0 1px 0 #fff;
+}
+.hx-tools > .hx-tool:active,
+.hx-tools > div > button:active,
+.hx-door:active {
+  translate: 0 0;
+}
+.hx-tools > .hx-tool--lang {
+  padding-inline: 0.7rem 0.8rem;
+}
+.hx-tools > div > button .ico,
+.hx-tools > .hx-tool--share .ico {
+  inline-size: 1.2rem;
+  block-size: 1.2rem;
+  transform-origin: 50% 12%;
+}
+.hx-tools > div > button:hover .ico {
+  animation: hx-ring 0.9s ease-in-out;
+}
+.hx-tools > .hx-tool--share:hover .ico {
+  animation: hx-pop 0.5s var(--hx-spring);
+}
+.hx-door {
+  display: none;
+}
+.hx-door__label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* The calculator. Folded shut (a 0fr column) wherever the stylesheet says it has no place yet. */
+.hx-cta-fold {
+  display: none;
+  grid-template-columns: 1fr;
+  transition:
+    grid-template-columns 0.55s var(--hx-ease),
+    opacity 0.4s,
+    margin 0.55s var(--hx-ease);
+}
+.hx-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  block-size: 2.75rem;
+  padding-inline: 1.2rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ecd07a, #c9a646);
+  color: #1d2a12;
+  font-size: 0.93rem;
+  font-weight: 800;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow:
+    0 14px 24px -14px rgb(150 115 20 / 0.9),
+    inset 0 1px 0 rgb(255 255 255 / 0.5);
+  transition:
+    translate 0.35s var(--hx-spring),
+    box-shadow 0.3s,
+    padding 0.55s var(--hx-ease);
+}
+.hx-cta::after {
+  /* a slow sheen, so the one filled thing in the bar is alive without moving */
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inline-size: 40%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  translate: -260% 0;
+  animation: hx-sheen 5.5s 2s ease-in-out infinite;
+}
+.hx-cta {
+  position: relative;
+}
+.hx-cta:hover {
+  translate: 0 -2px;
+  box-shadow:
+    0 20px 30px -14px rgb(150 115 20 / 0.95),
+    inset 0 1px 0 rgb(255 255 255 / 0.6);
+}
+.hx-cta__mark {
+  flex: none;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+}
+
+/* A tool whose panel is open is lit: the button and its popup read as one thing. */
+.hx-tools > .hx-tool[aria-expanded="true"],
+.hx-tools > div > button[aria-expanded="true"] {
+  border-color: transparent;
+  background: var(--hx-ink);
+  color: #fff;
+  box-shadow: 0 12px 20px -12px rgb(16 44 24 / 0.85);
+}
+
+/* =================================================================================================
+ * THE PHONE (owner, 2026-12-11: «redesign the mobile header so it looks the most seamless with the new
+ * design and the cleanest, with super cool animations — clean, fast and reliable»).
+ *
+ * The same floating capsule of glass as the wide bar, a thumb tall: the tools at the start, the lockup at
+ * the end, the page's paper showing around it. Its sections are the tab bar's, at the foot of the screen,
+ * so it carries none.
+ *
+ * WHAT MOVES, all of it transforms and opacity so it cannot stutter:
+ *   · it LANDS with one small bounce, the tools pop in after it, the tree sways once;
+ *   · it TIGHTENS once the page has moved — the promise folds away, the glass turns to paper;
+ *   · it DUCKS on the way down (up, smaller, gone in a third of a second) and SPRINGS back the moment
+ *     the reader turns round;
+ *   · a tool PRESSES under the thumb, and stays lit while its panel is open.
+ * ================================================================================================= */
+@media (width < 48rem) {
+  .hx {
+    padding: max(0.5rem, env(safe-area-inset-top)) 0.6rem 0.3rem;
+    pointer-events: none;
+  }
+  .hx-bar {
+    min-block-size: 3.5rem;
+    padding: 0.35rem 0.4rem;
+    padding-inline-end: 0.95rem;
+    border: 1px solid rgb(255 255 255 / 0.85);
+    border-radius: 999px;
+    background: rgb(255 253 247 / 0.68);
+    box-shadow:
+      0 16px 30px -22px rgb(22 56 33 / 0.6),
+      inset 0 1px 0 rgb(255 255 255 / 0.9);
+    pointer-events: auto;
+    transform-origin: 50% 0;
+    transition:
+      translate 0.55s var(--hx-spring),
+      scale 0.55s var(--hx-spring),
+      opacity 0.3s,
+      min-block-size 0.35s var(--hx-ease),
+      background-color 0.3s,
+      box-shadow 0.3s;
+    animation: hx-land 0.6s var(--hx-spring) backwards;
+  }
+  .hx[data-scrolled] .hx-bar {
+    min-block-size: 3.1rem;
+    background: rgb(255 253 247 / 0.94);
+    box-shadow:
+      0 20px 34px -22px rgb(22 56 33 / 0.7),
+      inset 0 1px 0 #fff;
+  }
+  .hx[data-away] .hx-bar {
+    translate: 0 -160%;
+    scale: 0.9;
+    opacity: 0;
+    pointer-events: none;
+    transition-duration: 0.32s, 0.32s, 0.24s, 0.35s, 0.3s, 0.3s;
+    transition-timing-function: var(--hx-ease);
+  }
+  .hx-tools > div:has(> button) {
+    display: none;
+  }
+  /* The lockup is on the END side of a phone (owner, 2026-10-03: «make the logo in the mobile on the other
+     side»): the left on the Arabic site, the right on the others. The tools take the start. */
+  /* WHO PUSHES WHOM (owner, 2026-12-11, of a phone screenshot: «fix the logo placement»). The lockup used
+     to carry `margin-inline-start: auto` to reach the end side — but the lockup is laid out left to right
+     in every language (`direction: ltr`, above), and a logical margin follows the box's OWN direction. So
+     on the Arabic site that was a margin on its LEFT: the free room went to the far side of the lockup and
+     the logo stood a third of the way in, against the tools, with a hole beside it. The tools follow the
+     page, so the push is theirs (`margin-inline-end: auto`, below) and the lockup lands on the capsule's
+     end edge in every language. */
+  .hx-brand {
+    order: 2;
+    gap: 0.5rem;
+    animation: hx-in 0.45s 0.12s var(--hx-ease) both;
+  }
+  .hx-brand__mark {
+    block-size: 2.3rem;
+    animation: hx-sway 1.2s 0.55s ease-in-out 1;
+  }
+  .hx-brand__name {
+    font-size: 1.28rem;
+  }
+  .hx-brand__tag {
+    font-size: 0.66rem;
+  }
+  .hx[data-scrolled] .hx-brand__mark {
+    block-size: 2rem;
+  }
+  .hx-tools {
+    order: 1;
+    gap: 0.4rem;
+    margin-inline-start: 0;
+    margin-inline-end: auto;
+    animation: none;
+  }
+  .hx-tools > .hx-tool {
+    min-inline-size: 2.75rem;
+    block-size: 2.75rem;
+    background: #fff;
+    animation: hx-pop-in 0.45s calc(0.18s + var(--n, 0) * 0.07s) var(--hx-spring) both;
+    transition:
+      scale 0.18s var(--hx-ease),
+      background-color 0.25s,
+      color 0.25s,
+      border-color 0.25s,
+      box-shadow 0.25s;
+  }
+  .hx-tools > .hx-tool--share {
+    --n: 1;
+  }
+  .hx-tools > .hx-tool:hover {
+    translate: none;
+  }
+  .hx-tools > .hx-tool:active {
+    scale: 0.9;
+  }
+  .hx-tools > .hx-tool[aria-expanded="true"] {
+    background: var(--hx-ink);
+  }
+  /* THE HOME PAGE GETS THIS BAR TOO. Its phone layout is one of the screens that take the site's bar off
+     (`data-phone-screen`, globals.css) because they bring a top row of their own; the home page's own row
+     was a lockup and a language chip, which is this bar without its behaviour. So the row is gone from
+     home-phone.tsx and the bar is put back here — for the home page only. */
+  body:has([data-page="home"]) .site-header.hx {
+    display: block;
+  }
+  /* AND THERE IT FLOATS OVER THE STAGE'S PHOTOGRAPH (owner, 2026-12-11, of a phone screenshot: «i don't
+     like how this is shaped, add the bg under the header»). In the flow the capsule stood on a strip of
+     paper of its own with the photograph starting under that strip — a bar on a shelf. Out of the flow it
+     is glass over the sky, as it is from 48rem, and the stage starts at the very top of the screen.
+
+     Only while the stage IS the first thing on the page: home-phone.tsx marks its wrapper
+     (`data-under-bar`) when nothing stands above it, and takes the mark away the day the quote strip is
+     switched back on — a fixed bar reserves no room, and it once cost this page two thirds of that strip
+     (globals.css tells that story at `.site-header`). The stage makes the room itself (`.hs`, globals.css).
+
+     30rem is the stage's own measure on a wide phone, where it is a column and not the whole screen. */
+  body:has([data-page="home"]):has([data-under-bar]) .site-header.hx {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-start: 0;
+    max-inline-size: 30rem;
+    margin-inline: auto;
+  }
+}
+
+/* =================================================================================================
+ * FROM 48rem: THE FLOATING PILL
+ * ================================================================================================= */
+@media (width >= 48rem) {
+  .hx {
+    /* The air the pill floats in. The home page's stage reads the same two numbers (`--hs-gutter`,
+       globals.css), so the pill, the stage's words and its glass strip end on the same two lines. */
+    padding-inline: clamp(1rem, 4vw, 4rem);
+    padding-block-start: clamp(0.6rem, 1.4vw, 1.25rem);
+    pointer-events: none;
+  }
+  .hx-bar {
+    flex-wrap: wrap;
+    gap: 0.35rem clamp(0.5rem, 1vw, 1rem);
+    max-inline-size: 86rem;
+    min-block-size: 4.6rem;
+    margin-inline: auto;
+    padding: 0.5rem 0.75rem;
+    padding-inline-start: 1.5rem;
+    border: 1px solid rgb(255 255 255 / 0.75);
+    border-radius: 2.3rem;
+    background: rgb(255 255 255 / 0.55);
+    box-shadow:
+      0 18px 44px -24px rgb(22 56 33 / 0.45),
+      inset 0 1px 0 rgb(255 255 255 / 0.9);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    backdrop-filter: blur(20px) saturate(1.5);
+    pointer-events: auto;
+  }
+  .hx[data-scrolled] .hx-bar {
+    min-block-size: 3.9rem;
+    border-color: #fff;
+    background: rgb(255 255 255 / 0.86);
+    box-shadow:
+      0 24px 50px -26px rgb(22 56 33 / 0.6),
+      inset 0 1px 0 #fff;
+  }
+  .hx-brand__mark {
+    block-size: 2.9rem;
+  }
+  .hx-brand__name {
+    font-size: 1.7rem;
+  }
+  .hx-brand__tag {
+    font-size: 0.76rem;
+  }
+  .hx[data-scrolled] .hx-brand__mark {
+    block-size: 2.4rem;
+  }
+  .hx[data-scrolled] .hx-brand__name {
+    font-size: 1.5rem;
+  }
+
+  /* Between 48rem and the width the sections fit on the first row, they take a row of their own. */
+  .hx-nav {
+    display: block;
+    order: 5;
+    flex-basis: 100%;
+    padding-block: 0.1rem 0.3rem;
+    border-block-start: 1px solid rgb(20 57 31 / 0.08);
+  }
+  .hx-link {
+    min-block-size: 2.4rem;
+    font-size: 0.9rem;
+  }
+  .hx-link .ico {
+    display: none;
+  }
+  .hx-door {
+    display: inline-flex;
+  }
+  .hx-door__label {
+    display: none;
+  }
+  .hx-tools {
+    gap: 0.5rem;
+  }
+  .hx-tools > .hx-tool,
+  .hx-tools > div > button,
+  .hx-door {
+    min-inline-size: 2.9rem;
+    block-size: 2.9rem;
+  }
+  .hx-tools > .hx-tool--lang {
+    padding-inline: 0.8rem 0.9rem;
+  }
+}
+
+/* TWO SHAPES FROM 48rem, and what each can hold. Measured, not guessed: the pill is 86rem at most and its
+   pieces are the owner's words, so each thing arrives at the width where the rest still fits one line.
+
+   TWO ROWS — the lockup and the tools above, the sections beneath — never in Arabic, and only under 60rem
+   on the left-to-right sites, whose section names run half as long again («Vous avez un terrain ou une
+   ferme ?»). The first row has room for the filled button from 56rem.
+
+   ONE ROW from there. Arabic: the button gives way to its twin link until 90rem, then returns; glyphs and
+   the door's name arrive at 105rem. Left to right: the button keeps its place as a gold disc with the
+   calculator on it — its words are still its accessible name. */
+@media (width >= 56rem) {
+  .hx-cta-fold {
+    display: grid;
+  }
+  .hx[data-cta] .hx-nav li:has(> [data-twin]) {
+    display: none;
+  }
+}
+@media (width >= 80rem) {
+  .hx:dir(rtl) .hx-bar {
+    flex-wrap: nowrap;
+    border-radius: 999px;
+  }
+  .hx:dir(rtl) .hx-nav {
+    order: 0;
+    flex: 1 1 auto;
+    padding-block: 0;
+    border-block-start: 0;
+  }
+  .hx:dir(rtl) .hx-link {
+    min-block-size: 2.9rem;
+    font-size: 0.95rem;
+  }
+  .hx:dir(rtl) .hx-tools {
+    margin-inline-start: 0;
+  }
+}
+@media (80rem <= width < 90rem) {
+  .hx:dir(rtl) .hx-cta-fold {
+    display: none;
+  }
+  .hx:dir(rtl)[data-cta] .hx-nav li:has(> [data-twin]) {
+    display: list-item;
+  }
+}
+/* ONE ROW FROM 48rem IN ARABIC TOO (owner, 2026-12-11, twice, against screenshots of the two-row pill:
+   «the design of all pages of the desktop should be exactly the same on the tablet», then the same pill
+   in an 875px window: «what is this»). A tablet no longer reaches these widths at all — it is shown the
+   page at 80rem (src/components/site/tablet-viewport.tsx) — so what is left here is a desktop window
+   dragged narrow, or one sharing the screen with DevTools, which a computer's browser will not scale for
+   us. Measured at 64rem: the lockup without its motto, the five sections at a slightly smaller size and the
+   four tools come to 900px in a pill whose inside is 906. The filled button gives way to its twin link, as
+   it does up to 90rem. Below 64rem the same pill is shrunk whole (the steps after this block). Left to
+   right joins it from 60rem (its own block, further down). */
+@media (48rem <= width < 80rem) {
+  .hx:dir(rtl) .hx-bar {
+    flex-wrap: nowrap;
+    gap: 0.35rem 0.4rem;
+    padding-inline-start: 1.1rem;
+    border-radius: 999px;
+  }
+  .hx:dir(rtl) .hx-brand__tag {
+    display: none;
+  }
+  .hx:dir(rtl) .hx-nav {
+    order: 0;
+    flex: 1 1 auto;
+    padding-block: 0;
+    border-block-start: 0;
+  }
+  .hx:dir(rtl) .hx-nav ul {
+    flex-wrap: nowrap;
+  }
+  .hx:dir(rtl) .hx-link {
+    min-block-size: 2.7rem;
+    padding-inline: clamp(0.45rem, 2.6vw - 1.25rem, 0.8rem);
+    font-size: clamp(0.84rem, 0.55vw + 0.48rem, 0.92rem);
+  }
+  .hx:dir(rtl) .hx-tools {
+    gap: 0.35rem;
+    margin-inline-start: 0;
+  }
+  .hx:dir(rtl) .hx-cta-fold {
+    display: none;
+  }
+  .hx:dir(rtl)[data-cta] .hx-nav li:has(> [data-twin]) {
+    display: list-item;
+  }
+}
+/* UNDER 64rem THE ONE-ROW PILL IS SHRUNK, NOT RE-FLOWED: what a tablet does to the whole page, done to the
+   pill alone. `zoom` lays the pill out wider than the window by the inverse of the factor, then draws it at
+   the factor, so its inside is never narrower than at 64rem (942px at the low end of each step: 706/0.75,
+   766/0.8125, 840/0.875, 900/0.9375) and the measured fit above holds. In steps rather than one fluid
+   figure because `zoom` takes a number and a number cannot be derived from the window's width in CSS that
+   every browser reads. The bell's panel is placed from the bell's on-screen box and drawn outside the
+   pill (notice-bell.tsx), so it lands under the bell at any factor; the language list and the share
+   sheet live inside the pill and shrink with it. */
+@media (48rem <= width < 52rem) {
+  .hx:dir(rtl) .hx-bar {
+    zoom: 0.75;
+  }
+}
+@media (52rem <= width < 56rem) {
+  .hx:dir(rtl) .hx-bar {
+    zoom: 0.8125;
+  }
+}
+@media (56rem <= width < 60rem) {
+  .hx:dir(rtl) .hx-bar {
+    zoom: 0.875;
+  }
+}
+@media (60rem <= width < 64rem) {
+  .hx:dir(rtl) .hx-bar {
+    zoom: 0.9375;
+  }
+}
+/* ONE ROW LEFT TO RIGHT FROM 60rem (owner, 2026-12-11, against the French pill on two rows in his 1536px
+   window: «fix this»). It used to wait for 100rem. Measured in the four languages at full size: the lockup
+   with its motto (223px at most, German), the four sections (682px at most, Italian), the gold disc and the
+   four tools (330px) come to 1280px, and the pill is 1325px at 90rem — so FULL SIZE from 90rem. Under it the
+   same row is drawn COMPACT: no motto, sections a size smaller and closer, which comes to 1050px and fits the
+   pill from 76rem. From 60rem to 76rem that compact row is shrunk whole in four steps, as the Arabic one is.
+   Under 60rem the step would be 0.69 and then 0.62 — sections at 8px — so there, and only there, left to right
+   keeps its two rows. */
+@media (width >= 60rem) {
+  .hx:dir(ltr) .hx-bar {
+    flex-wrap: nowrap;
+    border-radius: 999px;
+  }
+  .hx:dir(ltr) .hx-nav {
+    order: 0;
+    flex: 1 1 auto;
+    padding-block: 0;
+    border-block-start: 0;
+  }
+  .hx:dir(ltr) .hx-link {
+    min-block-size: 2.9rem;
+  }
+  .hx:dir(ltr) .hx-tools {
+    margin-inline-start: 0;
+  }
+  .hx:dir(ltr) .hx-cta {
+    inline-size: 2.9rem;
+    block-size: 2.9rem;
+    padding-inline: 0;
+  }
+  /* the words only: the calculator on the disc is a span too (.ico), and this rule used to hide it with them,
+     leaving a blank gold disc */
+  .hx:dir(ltr) .hx-cta > span:not(.ico) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (60rem <= width < 90rem) {
+  .hx:dir(ltr) .hx-bar {
+    gap: 0.35rem 0.4rem;
+    padding-inline-start: 1.1rem;
+  }
+  .hx:dir(ltr) .hx-brand__tag {
+    display: none;
+  }
+  .hx:dir(ltr) .hx-nav ul {
+    flex-wrap: nowrap;
+  }
+  .hx:dir(ltr) .hx-link {
+    min-block-size: 2.7rem;
+    padding-inline: 0.5rem;
+    font-size: 0.84rem;
+    white-space: nowrap;
+  }
+  .hx:dir(ltr) .hx-tools {
+    gap: 0.35rem;
+  }
+}
+@media (72rem <= width < 76rem) {
+  .hx:dir(ltr) .hx-bar {
+    zoom: 0.9375;
+  }
+}
+@media (68rem <= width < 72rem) {
+  .hx:dir(ltr) .hx-bar {
+    zoom: 0.875;
+  }
+}
+@media (64rem <= width < 68rem) {
+  .hx:dir(ltr) .hx-bar {
+    zoom: 0.8125;
+  }
+}
+@media (60rem <= width < 64rem) {
+  .hx:dir(ltr) .hx-bar {
+    zoom: 0.75;
+  }
+}
+@media (width >= 105rem) {
+  .hx:dir(rtl) .hx-link .ico {
+    display: block;
+  }
+  .hx:dir(rtl) .hx-door {
+    padding-inline: 1rem 1.15rem;
+  }
+  .hx:dir(rtl) .hx-door__label {
+    display: inline;
+  }
+}
+
+/* ON THE HOME PAGE the stage's first button is this same door, a hand's width below the bar. So the
+   bar's copy stays folded until the stage has scrolled away, then unfolds beside the tools. */
+body:has(.hs) .hx:not([data-deep]) .hx-cta-fold {
+  grid-template-columns: 0fr;
+  margin-inline-end: calc(-1 * clamp(0.5rem, 1vw, 1rem));
+  opacity: 0;
+  pointer-events: none;
+}
+body:has(.hs) .hx:not([data-deep]) .hx-cta {
+  padding-inline: 0;
+}
+/* The home page's stage is a photograph that runs to the top of the screen: the pill floats over it. */
+@media (width >= 48rem) {
+  body:has(.hs) .hx {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-start: 0;
+  }
+}
+
+/* the clocks ------------------------------------------------------------------------------------- */
+@keyframes hx-drop {
+  from { opacity: 0; transform: translateY(-120%); }
+  to { opacity: 1; transform: none; }
+}
+/* `from` only, and filled BACKWARDS: once it has landed the animation holds nothing, so the bar's own
+   opacity is free to fade it when it ducks. */
+@keyframes hx-land {
+  from { opacity: 0; transform: translateY(-130%) scale(0.92); }
+}
+@keyframes hx-pop-in {
+  from { opacity: 0; transform: scale(0.55); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes hx-in {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes hx-sway {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-7deg); }
+  60% { transform: rotate(5deg); }
+  82% { transform: rotate(-2deg); }
+}
+@keyframes hx-ring {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(16deg); }
+  45% { transform: rotate(-13deg); }
+  70% { transform: rotate(8deg); }
+  88% { transform: rotate(-4deg); }
+}
+@keyframes hx-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.25) rotate(-8deg); }
+  100% { transform: scale(1); }
+}
+@keyframes hx-sheen {
+  0%, 62% { translate: -260% 0; }
+  100% { translate: 420% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hx,
+  .hx * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

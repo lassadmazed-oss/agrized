@@ -4,6 +4,7 @@ import { StatusPill } from "@/components/ui";
 import type { SiteFormat } from "@/lib/format";
 import { projectStatusTone } from "@/lib/projects";
 import type { PublicProject } from "@/lib/public-projects";
+import { Icon } from "@/components/site/icon";
 
 /**
  * One offer in the catalogue of /projects and in «عروضنا» on the home page.
@@ -326,19 +327,5 @@ function OfferCover({ project, place, status }: { project: PublicProject; place:
 
 /** The place mark on the cover's foot. Gold, so it reads on a photograph of any season. */
 function PinGlyph() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="size-4 shrink-0 text-gold-bright"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 21.5s7-6 7-11.3a7 7 0 1 0-14 0c0 5.3 7 11.3 7 11.3Z" />
-      <circle cx="12" cy="9.9" r="2.4" />
-    </svg>
-  );
+  return <Icon name="pin" className="size-4 shrink-0 text-gold-bright" />;
 }

@@ -1,0 +1,861 @@
+/*
+ * FOR TUNISIANS ABROAD — /abroad (owner, 2026-12-11, with a drawn reference: «something that really explains,
+ * really helps … nice design, images … use them exactly — the design, the layout, the compositing»; and of
+ * the icons: «something more 3D and so modern»).
+ *
+ * One photograph opens the page: a man far from home, the grove on his phone and behind it. The words are
+ * live text beside him, never baked into the picture, so five languages and the Back Office keep working.
+ * Then, in the order a person abroad asks: can I see it (the virtual visit of each offer), can someone show
+ * me (the live video visit and its form), how does the whole thing go from here (four steps), who else
+ * should know (send it on), and the summer and a line home.
+ *
+ * Every picture is a file generated for the site: public/abroad/ for the photographs, public/icons3d/ for
+ * the 3D objects, components/site/icon.tsx for the small flat marks. Nothing is drawn in code.
+ */
+.ab {
+  --ab-ink: #14391f;
+  --ab-forest: #1f4a2c;
+  --ab-leaf: #3f8f3a;
+  --ab-gold: #c9a646;
+  --ab-cream: #faf6ea;
+  --ab-sage: #e8f0da;
+  --ab-muted: #4c5a50;
+  --ab-line: rgb(20 57 31 / 0.12);
+  --ab-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ab-display: var(--font-stage), var(--font-display), var(--font-sans);
+  --ab-gutter: clamp(0.85rem, 3.4vw, 2.25rem);
+  /* The site's bar floats over the photograph: the hero slides up under it. The bar is one row in Arabic
+     (94px) and two in French or German (123px), so the hero goes up by MORE than either — what passes the
+     top of the window is only sky — and the words come down by the same measure plus a breath. */
+  --ab-bar: 9rem;
+  color: var(--ab-ink);
+}
+.ab img {
+  display: block;
+  max-inline-size: 100%;
+}
+
+/* ---- buttons ---------------------------------------------------------------------------------------- */
+.ab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  min-block-size: 3rem;
+  padding-inline: 1.35rem;
+  border-radius: 999px;
+  font-family: var(--ab-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition:
+    translate 0.3s var(--ab-ease),
+    background-color 0.25s,
+    box-shadow 0.3s;
+}
+.ab-btn .ico {
+  inline-size: 1.1em;
+  block-size: 1.1em;
+}
+/* the arrow file points left: the way forward in Arabic, turned for the other four */
+.ab-go:dir(ltr) {
+  scale: -1 1;
+}
+.ab-btn--ink {
+  background: var(--ab-ink);
+  color: #fff;
+  box-shadow: 0 18px 28px -16px rgb(12 40 20 / 0.85);
+}
+.ab-btn--glass {
+  border: 1px solid rgb(255 255 255 / 0.8);
+  background: rgb(255 255 255 / 0.82);
+  color: var(--ab-ink);
+  box-shadow: 0 14px 24px -18px rgb(12 40 20 / 0.6);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.ab-btn--paper {
+  background: #fff;
+  color: var(--ab-ink);
+  box-shadow: 0 14px 24px -16px rgb(0 0 0 / 0.6);
+}
+.ab-btn--line {
+  border: 1.5px solid rgb(20 57 31 / 0.2);
+  background: #fff;
+  color: var(--ab-ink);
+}
+.ab-btn--sm {
+  min-block-size: 2.4rem;
+  padding-inline: 1rem;
+  font-size: 0.84rem;
+}
+@media (hover: hover) {
+  .ab-btn:hover {
+    translate: 0 -2px;
+  }
+  .ab-btn--ink:hover {
+    background: var(--ab-forest);
+  }
+}
+.ab-btn:active {
+  translate: 0 0;
+  scale: 0.98;
+}
+
+/* ---- 01 · the photograph and the words ---------------------------------------------------------------- */
+.ab-hero {
+  position: relative;
+  isolation: isolate;
+  margin-block-start: calc(-1 * var(--ab-bar));
+  overflow: hidden;
+  background: #cfe0ec;
+}
+.ab-hero__pic {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.ab-hero__pic img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  /* the man and his phone hold the picture's left third; the words take the sky and the trees */
+  object-position: 22% 42%;
+  animation: ab-settle 1.4s var(--ab-ease) backwards;
+}
+/* The man is on the left, the words on the right — Arabic. Where the page reads the other way the plate
+   is mirrored, so he is still looking toward the words. */
+.ab-hero__pic:dir(ltr) {
+  scale: -1 1;
+}
+/* A little light behind the words, so forest ink reads on a photograph of any hour. */
+.ab-hero__haze {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgb(244 249 252 / 0.5) 0%, rgb(244 249 252 / 0) 22%),
+    radial-gradient(56% 72% at 82% 46%, rgb(255 252 240 / 0.84) 0%, rgb(255 252 240 / 0.52) 44%, transparent 76%);
+}
+.ab-hero__haze:dir(ltr) {
+  scale: -1 1;
+}
+/* the picture ends in a soft rise of the page's own paper, as the reference draws it */
+.ab-hero::after {
+  content: "";
+  position: absolute;
+  inset: auto -6% -1px;
+  z-index: -1;
+  block-size: clamp(1.6rem, 4.5vw, 3.6rem);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: var(--color-paper, #f8f5ee);
+}
+.ab-hero__in {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-inline-size: 82rem;
+  min-block-size: clamp(36rem, calc(84svh + 3rem), 47rem);
+  margin-inline: auto;
+  /* 1.5rem of air under the header: the left-to-right titles run to three lines and pin the words to this edge */
+  padding: calc(var(--ab-bar) + 1.5rem) var(--ab-gutter) clamp(4.5rem, 9vw, 7rem);
+}
+.ab-hero__words {
+  inline-size: min(100%, 43rem);
+}
+.ab-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.42rem 1rem;
+  border-radius: 999px;
+  background: var(--ab-leaf);
+  font-family: var(--ab-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #fff;
+  box-shadow: 0 12px 20px -14px rgb(20 57 31 / 0.8);
+  animation: ab-rise 0.6s var(--ab-ease) backwards;
+}
+.ab-eyebrow .ico {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+.ab-title {
+  margin-block-start: 0.75rem;
+  font-family: var(--ab-display);
+  font-size: clamp(2.3rem, 4.7vw, 4.1rem);
+  font-weight: 800;
+  line-height: 1.22;
+  text-wrap: balance;
+  color: var(--ab-ink);
+  animation: ab-rise 0.7s 0.06s var(--ab-ease) backwards;
+}
+/* the green stroke under the title: a bar with a brush's taper */
+.ab-title::after {
+  content: "";
+  display: block;
+  inline-size: min(62%, 15rem);
+  block-size: 0.42rem;
+  margin-block-start: 0.35rem;
+  border-radius: 60% 999px 999px 40% / 999px;
+  background: linear-gradient(90deg, #9cc56b, var(--ab-leaf));
+  transform-origin: 100% 50%;
+  rotate: -1.4deg;
+  animation: ab-draw 0.8s 0.45s var(--ab-ease) backwards;
+}
+.ab-title:dir(ltr)::after {
+  background: linear-gradient(270deg, #9cc56b, var(--ab-leaf));
+  transform-origin: 0 50%;
+  rotate: 1.4deg;
+}
+.ab-lead {
+  max-inline-size: 33rem;
+  margin-block-start: 1rem;
+  font-size: clamp(1rem, 1.35vw, 1.16rem);
+  line-height: 1.95;
+  color: rgb(20 57 31 / 0.88);
+  animation: ab-rise 0.7s 0.12s var(--ab-ease) backwards;
+}
+.ab-hero__cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-block-start: 1.4rem;
+  animation: ab-rise 0.7s 0.18s var(--ab-ease) backwards;
+}
+.ab-hero__cta .ab-btn--ink {
+  min-block-size: 3.35rem;
+  padding-inline: 1.6rem;
+  font-size: 1.05rem;
+}
+
+/* The two clocks — the hour at home beside the visitor's own — as a glass card on the picture's far side.
+   The component is the old page's; these rules only resize it for this place. */
+.ab-hero__clock {
+  position: absolute;
+  inset-block-end: clamp(3.2rem, 7vw, 5.4rem);
+  inset-inline-end: var(--ab-gutter);
+  inline-size: min(21rem, 44%);
+  animation: ab-rise 0.8s 0.3s var(--ab-ease) backwards;
+}
+.ab-hero__clock > div {
+  padding: 0.7rem 0.9rem 0.6rem;
+  border: 1px solid rgb(255 255 255 / 0.85);
+  border-radius: 1.35rem;
+  background: rgb(255 255 255 / 0.84);
+  box-shadow: 0 24px 40px -26px rgb(12 40 20 / 0.8);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.ab-hero__clock p[dir="ltr"].font-display {
+  font-size: 1.9rem;
+}
+.ab-hero__clock > div > p {
+  margin-block-start: 0.45rem;
+  padding-block-start: 0.4rem;
+  font-size: 0.7rem;
+  line-height: 1.5;
+}
+
+/* ---- sections ------------------------------------------------------------------------------------------ */
+.ab-sec {
+  max-inline-size: 76rem;
+  margin-inline: auto;
+  padding: clamp(1.1rem, 2.6vw, 2rem) var(--ab-gutter);
+  scroll-margin-block-start: 5.5rem;
+}
+.ab-head {
+  text-align: center;
+}
+.ab-h2 {
+  font-family: var(--ab-display);
+  font-size: clamp(1.45rem, 2.8vw, 2.1rem);
+  font-weight: 800;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+/* a centred heading between two hairlines, as the reference sets it */
+.ab-h2--ruled {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.75rem, 2.4vw, 1.75rem);
+}
+.ab-h2--ruled::before,
+.ab-h2--ruled::after {
+  content: "";
+  flex: 0 1 4.5rem;
+  block-size: 1.5px;
+  background: linear-gradient(90deg, transparent, rgb(20 57 31 / 0.35));
+}
+.ab-h2--ruled::after {
+  background: linear-gradient(270deg, transparent, rgb(20 57 31 / 0.35));
+}
+.ab-h2--ruled:dir(rtl)::before {
+  background: linear-gradient(270deg, transparent, rgb(20 57 31 / 0.35));
+}
+.ab-h2--ruled:dir(rtl)::after {
+  background: linear-gradient(90deg, transparent, rgb(20 57 31 / 0.35));
+}
+.ab-sub {
+  max-inline-size: 42rem;
+  margin: 0.35rem auto 0;
+  font-size: 0.95rem;
+  line-height: 1.8;
+  color: var(--ab-muted);
+}
+
+/* ---- 02 · the virtual visit, one card per offer ---------------------------------------------------------- */
+.ab-tours {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.9rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ab-tours > li {
+  max-inline-size: 27rem;
+}
+.ab-tour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  block-size: 100%;
+  padding: 0.4rem 0.4rem 0.85rem;
+  border-radius: 1.5rem;
+  background: #fff;
+  box-shadow:
+    0 26px 40px -34px rgb(16 44 22 / 0.75),
+    0 0 0 1px rgb(20 57 31 / 0.08);
+  transition:
+    translate 0.4s var(--ab-ease),
+    box-shadow 0.4s;
+}
+.ab-tour__pic {
+  position: relative;
+  align-self: stretch;
+  overflow: hidden;
+  border-radius: 1.15rem;
+}
+.ab-tour__pic > :first-child {
+  aspect-ratio: 16 / 9;
+  transition: scale 0.8s var(--ab-ease);
+}
+.ab-chip {
+  position: absolute;
+  inset-block-start: 0.55rem;
+  inset-inline-start: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.93);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ab-ink);
+  box-shadow: 0 8px 16px -10px rgb(0 0 0 / 0.5);
+}
+.ab-chip .ico {
+  inline-size: 0.8rem;
+  block-size: 0.8rem;
+  color: var(--ab-leaf);
+}
+.ab-tour__play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.ab-tour__play > span {
+  display: grid;
+  place-items: center;
+  inline-size: 3.2rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.9);
+  color: var(--ab-ink);
+  box-shadow: 0 14px 26px -12px rgb(0 0 0 / 0.6);
+  transition: scale 0.4s var(--ab-ease);
+}
+.ab-tour__play .ico {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+}
+.ab-tour__name {
+  max-inline-size: 100%;
+  padding-inline: 0.6rem;
+  overflow: hidden;
+  font-family: var(--ab-display);
+  font-size: 1.12rem;
+  font-weight: 800;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .ab-tour:hover {
+    translate: 0 -4px;
+    box-shadow:
+      0 34px 46px -32px rgb(16 44 22 / 0.8),
+      0 0 0 1px rgb(20 57 31 / 0.14);
+  }
+  .ab-tour:hover .ab-tour__pic > :first-child {
+    scale: 1.05;
+  }
+  .ab-tour:hover .ab-tour__play > span {
+    scale: 1.1;
+  }
+}
+
+/* ---- 03 · the live video visit: the words, the hand with the phone, the form ----------------------------- */
+.ab-live {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: clamp(0.9rem, 2.2vw, 1.5rem);
+  border-radius: clamp(1.4rem, 3vw, 2.2rem);
+  background:
+    radial-gradient(60% 90% at 12% 100%, rgb(63 143 58 / 0.16), transparent 70%),
+    linear-gradient(120deg, #edf3e1, #f4f6e8 55%, #efe9d2);
+  box-shadow: 0 0 0 1px rgb(20 57 31 / 0.07);
+}
+.ab-live__copy {
+  position: relative;
+  padding: 0.4rem 0.35rem 0;
+}
+.ab-live__title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.ab-live__title img {
+  flex: none;
+  inline-size: 2.9rem;
+  filter: drop-shadow(0 8px 8px rgb(20 57 31 / 0.25));
+}
+.ab-live__text {
+  max-inline-size: 34rem;
+  margin-block-start: 0.5rem;
+  font-size: 0.98rem;
+  line-height: 1.95;
+  color: rgb(20 57 31 / 0.86);
+}
+.ab-points {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ab-points li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.55;
+  text-align: center;
+}
+.ab-points li + li {
+  border-inline-start: 1px solid rgb(20 57 31 / 0.16);
+}
+.ab-points li > span {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ab-ink);
+  box-shadow: 0 10px 18px -12px rgb(20 57 31 / 0.6);
+}
+.ab-points .ico {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+}
+/* two classes: `.ab img` above would otherwise show it on a phone, where it costs a whole screen */
+.ab .ab-live__art {
+  display: none;
+}
+.ab-form {
+  padding: clamp(0.9rem, 2vw, 1.4rem);
+  border-radius: 1.5rem;
+  background: #fff;
+  box-shadow:
+    0 30px 50px -40px rgb(16 44 22 / 0.8),
+    0 0 0 1px rgb(20 57 31 / 0.07);
+}
+.ab-form__title {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-block-end: 0.85rem;
+  font-family: var(--ab-display);
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+.ab-form__title img {
+  inline-size: 2.2rem;
+}
+/* the form is the old page's component: tighter here, so the card stays near one screen */
+.ab-form form.space-y-5 > :not([hidden]) ~ :not([hidden]) {
+  margin-block-start: 0.85rem;
+}
+.ab-form .field {
+  min-block-size: 2.85rem;
+}
+@media (width >= 64rem) {
+  .ab-live {
+    grid-template-columns: minmax(0, 31rem) minmax(0, 1fr);
+    grid-template-areas: "form copy";
+    align-items: stretch;
+    gap: 1.5rem;
+  }
+  .ab-form {
+    grid-area: form;
+  }
+  .ab-live__copy {
+    display: flex;
+    grid-area: copy;
+    flex-direction: column;
+    padding: 0.9rem 0.5rem 0;
+  }
+  /* the hand comes up from the band's own foot, at its far corner — it is never cut loose in the air */
+  .ab .ab-live__art {
+    display: block;
+    align-self: flex-end;
+    inline-size: min(100%, 21rem);
+    margin-block-start: auto;
+    margin-block-end: calc(-1 * clamp(0.9rem, 2.2vw, 1.5rem));
+    padding-block-start: 1rem;
+    filter: drop-shadow(0 26px 26px rgb(20 57 31 / 0.28));
+  }
+  .ab-live__art:dir(ltr) {
+    scale: -1 1;
+  }
+}
+
+/* ---- 04 · the whole path from abroad, in four steps ---------------------------------------------------------- */
+.ab-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.ab-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem;
+  border-radius: 1.4rem;
+  background: #fff;
+  box-shadow:
+    0 22px 34px -30px rgb(16 44 22 / 0.7),
+    0 0 0 1px rgb(20 57 31 / 0.08);
+}
+.ab-step__n {
+  display: grid;
+  place-items: center;
+  inline-size: 1.7rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ab-ink);
+  font-family: var(--ab-display);
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #fff;
+}
+.ab-step__t {
+  margin-block-start: 0.35rem;
+  font-family: var(--ab-display);
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+.ab-step__x {
+  margin-block-start: 0.15rem;
+  font-size: 0.84rem;
+  line-height: 1.75;
+  color: var(--ab-muted);
+}
+.ab-step > img {
+  inline-size: clamp(4rem, 7vw, 5.2rem);
+  filter: drop-shadow(0 12px 10px rgb(20 57 31 / 0.22));
+  transition:
+    translate 0.5s var(--ab-ease),
+    rotate 0.5s var(--ab-ease);
+}
+@media (hover: hover) {
+  .ab-step:hover > img {
+    translate: 0 -5px;
+    rotate: -4deg;
+  }
+}
+
+/* ---- 05 · send it on ------------------------------------------------------------------------------------------ */
+.ab-share {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  overflow: hidden;
+  min-block-size: 13rem;
+  padding: clamp(0.7rem, 1.8vw, 1.1rem);
+  border-radius: clamp(1.4rem, 3vw, 2.2rem);
+  background: var(--ab-forest);
+}
+.ab-share > img {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: 50% 62%;
+}
+.ab-share__panel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem 1rem;
+  inline-size: min(100%, 35rem);
+  margin-inline-start: auto;
+  padding: clamp(1rem, 2.4vw, 1.6rem);
+  border-radius: 1.5rem;
+  background: linear-gradient(140deg, rgb(20 57 31 / 0.95), rgb(31 74 44 / 0.9));
+  color: #fff;
+  box-shadow: 0 30px 44px -30px rgb(0 0 0 / 0.8);
+}
+.ab-share__panel > img {
+  inline-size: clamp(3.4rem, 6vw, 4.6rem);
+  filter: drop-shadow(0 12px 12px rgb(0 0 0 / 0.35));
+  animation: ab-float 6s ease-in-out infinite;
+}
+.ab-share__panel h2 {
+  font-family: var(--ab-display);
+  font-size: clamp(1.25rem, 2.3vw, 1.7rem);
+  font-weight: 800;
+  line-height: 1.4;
+}
+.ab-share__panel p {
+  margin-block-start: 0.15rem;
+  font-size: 0.9rem;
+  line-height: 1.8;
+  color: rgb(255 255 255 / 0.86);
+}
+.ab-share__panel .ab-btn {
+  grid-column: 2;
+  justify-self: start;
+  margin-block-start: 0.35rem;
+}
+
+/* ---- 06 · the summer, and a line home ----------------------------------------------------------------------- */
+.ab-duo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 0.75rem;
+  padding-block-end: clamp(1.5rem, 4vw, 3rem);
+}
+.ab-note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: 1rem 1.1rem;
+  border-radius: 1.5rem;
+  background: #fff;
+  box-shadow:
+    0 22px 34px -30px rgb(16 44 22 / 0.7),
+    0 0 0 1px rgb(20 57 31 / 0.08);
+}
+.ab-note--sun {
+  background: linear-gradient(135deg, #fbf3d9, #fdf9ec);
+}
+.ab-note > img {
+  inline-size: clamp(4rem, 7vw, 5.4rem);
+  filter: drop-shadow(0 12px 10px rgb(20 57 31 / 0.2));
+}
+.ab-note h2 {
+  font-family: var(--ab-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+.ab-note p {
+  margin-block-start: 0.1rem;
+  font-size: 0.88rem;
+  line-height: 1.8;
+  color: var(--ab-muted);
+}
+.ab-note .ab-btn {
+  margin-block-start: 0.6rem;
+}
+
+/* ---- phones ------------------------------------------------------------------------------------------------ */
+/* BETWEEN THE PHONE AND THE DESK (48–64rem: a small tablet held sideways, or a desktop window pulled narrow —
+   the owner works in one about 875px wide). The desk's words are 43rem wide and at this width they ran across
+   the man's head and the phone in his hand. Here the words keep to the far half, the title breaks in two, and
+   the plate slides so the man and his phone sit clear of them. */
+@media (48rem <= width < 64rem) {
+  .ab-hero__words {
+    inline-size: min(100%, 25.5rem, 46vw);
+  }
+  .ab-hero__pic img {
+    object-position: 44% 42%;
+  }
+  .ab-hero__haze {
+    background:
+      linear-gradient(180deg, rgb(244 249 252 / 0.5) 0%, rgb(244 249 252 / 0) 22%),
+      radial-gradient(52% 78% at 80% 48%, rgb(255 252 240 / 0.9) 0%, rgb(255 252 240 / 0.62) 48%, transparent 80%);
+  }
+  .ab-title {
+    font-size: clamp(2.2rem, 4.9vw, 2.9rem);
+  }
+}
+
+/* ON THE DESK the words are never wider than 44% of the window: at 43rem flat they reached the phone in the man's
+   hand in every window narrower than about 1300px. */
+@media (width >= 64rem) {
+  .ab-hero__words {
+    inline-size: min(100%, 43rem, 44vw);
+  }
+}
+
+@media (width < 48rem) {
+  .ab {
+    --ab-bar: 4.4rem;
+  }
+  /* The picture on top, the words under it on the page's own paper: on a narrow screen there is no sky
+     wide enough to write on. */
+  .ab-hero {
+    overflow: visible;
+    background: none;
+  }
+  .ab-hero__pic {
+    position: relative;
+    inset: auto;
+    display: block;
+    block-size: clamp(15rem, 62vw, 19rem);
+    overflow: hidden;
+    border-end-start-radius: 1.8rem;
+    border-end-end-radius: 1.8rem;
+  }
+  .ab-hero__pic img {
+    object-position: 30% 30%;
+  }
+  .ab-hero__haze,
+  .ab-hero::after {
+    display: none;
+  }
+  .ab-hero__in {
+    min-block-size: 0;
+    padding: 0.85rem var(--ab-gutter) 0.5rem;
+  }
+  .ab-title {
+    margin-block-start: 0.5rem;
+    font-size: clamp(1.9rem, 8.6vw, 2.5rem);
+  }
+  .ab-lead {
+    margin-block-start: 0.6rem;
+    font-size: 0.95rem;
+    line-height: 1.85;
+  }
+  .ab-hero__cta {
+    margin-block-start: 0.9rem;
+  }
+  .ab-hero__cta .ab-btn {
+    flex: 1 1 auto;
+    min-block-size: 3rem;
+    padding-inline: 1rem;
+    font-size: 0.92rem;
+  }
+  .ab-hero__clock {
+    position: static;
+    inline-size: auto;
+    margin-block-start: 0.9rem;
+  }
+  .ab-hero__clock > div {
+    background: #fff;
+    box-shadow:
+      0 20px 30px -28px rgb(16 44 22 / 0.8),
+      0 0 0 1px rgb(20 57 31 / 0.08);
+  }
+  /* the offers scroll sideways: three tall cards were three screens */
+  .ab-tours {
+    display: flex;
+    gap: 0.7rem;
+    margin-inline: calc(-1 * var(--ab-gutter));
+    padding: 0.2rem var(--ab-gutter) 0.9rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .ab-tours::-webkit-scrollbar {
+    display: none;
+  }
+  .ab-tours > li {
+    flex: 0 0 76%;
+    scroll-snap-align: center;
+  }
+  .ab-points li {
+    padding-inline: 0.3rem;
+    font-size: 0.74rem;
+  }
+  .ab-step > img {
+    inline-size: 3.8rem;
+  }
+  .ab-share__panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ab-share__panel > img {
+    inline-size: 3.2rem;
+  }
+  .ab-share__panel .ab-btn {
+    grid-column: 1;
+    justify-self: stretch;
+  }
+}
+
+@keyframes ab-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes ab-settle {
+  from {
+    transform: scale(1.06);
+  }
+}
+@keyframes ab-draw {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+}
+@keyframes ab-float {
+  50% {
+    translate: 0 -6px;
+    rotate: -3deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ab *,
+  .ab *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

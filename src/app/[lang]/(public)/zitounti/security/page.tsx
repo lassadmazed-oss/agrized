@@ -30,6 +30,7 @@ import { currentLocale } from "@/lib/i18n/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import { ChangePasswordForm, ChangePhoneForm, SignOutOthersForm } from "./security-forms";
+import { Icon } from "@/components/site/icon";
 
 export const dynamic = "force-dynamic";
 
@@ -98,9 +99,7 @@ export default async function ZitountiSecurityPage() {
         className="inline-flex items-center gap-1 text-sm font-semibold text-forest hover:underline"
       >
         {/* «Back» points the way the page reads from: right in Arabic, left in the four others. */}
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current stroke-2 ltr:-scale-x-100">
-          <path d="M9.5 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Icon name="chevron" className="size-3.5 -rotate-90 ltr:rotate-90" />
         {backLabel}
       </Link>
 

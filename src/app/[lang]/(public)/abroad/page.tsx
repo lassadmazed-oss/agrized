@@ -1,20 +1,23 @@
+/* eslint-disable @next/next/no-img-element -- the page's pictures are static files, sized in abroad.css */
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
 
 import { AbroadClocks } from "@/components/site/abroad/abroad-clocks";
-import { CallChooser, PhoneMark, WhatsAppMark } from "@/components/site/call-chooser";
+import { CallChooser, WhatsAppMark } from "@/components/site/call-chooser";
 import Link from "@/components/site/link";
 import { ComingSoon, PreviewBanner } from "@/components/site/module-gate";
-import { ShareButton, ShareMark } from "@/components/site/share-button";
-import { RemotePhoto, SitePhoto } from "@/components/site/site-photo";
+import { ShareButton } from "@/components/site/share-button";
+import { RemotePhoto } from "@/components/site/site-photo";
 import { Texts } from "@/components/site/texts";
-import { abroadPhotoSlot, videoDays, videoMinutes } from "@/lib/abroad";
+import { videoDays, videoMinutes } from "@/lib/abroad";
 import { flagState, getPublicConfig, settingText, t, type PublicConfig } from "@/lib/config";
 import { moduleAccess } from "@/lib/modules";
 import { getPublicProjects, type PublicProject } from "@/lib/public-projects";
 import { createPublicClient } from "@/lib/supabase/public";
 
 import { VideoVisitForm } from "./video-visit-form";
+
+import "@/app/abroad.css";
+import { Icon } from "@/components/site/icon";
 
 export async function generateMetadata(): Promise<Metadata> {
   const config = await getPublicConfig();
@@ -43,8 +46,9 @@ const TOUR_OFFERS = 6;
  *   05 · a way to send the page on to someone else who lives abroad;
  *   06 · the summer, when they come home, and a way to reach the team from any country.
  *
- * Every word is `ui.abroad.*`, every hour and limit is `abroad.*`, the picture is the slot `abroad.hero`, and the
- * module `abroad` opens and closes the page. The person who books is the CRM's ordinary person, marked
+ * Every word is `ui.abroad.*`, every hour and limit is `abroad.*`, and the module `abroad` opens and closes the
+ * page. The pictures are files made for it (owner, 2026-12-11, from his drawn reference): the opening
+ * photograph and the hand in public/abroad/, the 3D objects in public/icons3d/ — see app/abroad.css. The person who books is the CRM's ordinary person, marked
  * `lives_abroad` — the flag 0121 already gave the forms.
  */
 export default async function AbroadPage({ searchParams }: PageProps<"/[lang]/abroad">) {
@@ -64,7 +68,6 @@ export default async function AbroadPage({ searchParams }: PageProps<"/[lang]/ab
   const phone = settingText(config, "site.contact_phone");
   const whatsapp = settingText(config, "site.contact_whatsapp") || phone;
   const whatsappHref = whatsapp ? `https://wa.me/${whatsapp.replace(/\D/g, "")}` : null;
-  const photoSlot = abroadPhotoSlot(config);
   const place = (offer: PublicProject) => config.governorates.find((g) => g.id === offer.governorate_id)?.name ?? "";
 
   const steps = (
@@ -80,93 +83,86 @@ export default async function AbroadPage({ searchParams }: PageProps<"/[lang]/ab
     .filter((step) => step.title.trim() !== "");
 
   return (
-    <>
+    <div className="ab">
       {access === "preview" ? <PreviewBanner /> : null}
 
-      {/* 01 · THE TITLE AND THE TWO CLOCKS. Words beside the photograph, never on it (the home hero's rule since
-          2026-10-05); the clocks hang off the picture's foot so the two read as one object. */}
-      <section className="mx-auto max-w-6xl px-4 pb-10 pt-6 sm:px-6 md:pt-12">
-        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-12">
-          <div>
-            <p className="inline-flex items-center gap-2 rounded-full bg-gold-soft px-3.5 py-1.5 text-sm font-semibold text-gold">
-              <GlobeMark className="size-4" />
+      {/* 01 · THE PHOTOGRAPH AND THE WORDS. A man far from home, the grove on his phone and behind it. The words
+          are live text on the picture's open side; the two clocks hang on its other side as a glass card. */}
+      <section className="ab-hero">
+        <picture className="ab-hero__pic">
+          <source media="(width < 48rem)" srcSet="/abroad/hero-phone.webp" />
+          <img src="/abroad/hero.webp" alt="" width={1536} height={1024} fetchPriority="high" decoding="async" />
+        </picture>
+        <span aria-hidden="true" className="ab-hero__haze" />
+        <div className="ab-hero__in">
+          <div className="ab-hero__words">
+            <p className="ab-eyebrow">
+              <Icon name="plane" />
               {t(config, "ui.abroad.eyebrow")}
             </p>
-            <h1 className="mt-4 font-display text-display font-bold text-forest text-balance">{t(config, "ui.abroad.title")}</h1>
-            <p className="mt-4 max-w-xl text-lg leading-8 text-ink/80">{t(config, "ui.abroad.lead")}</p>
-            <div className="mt-6 flex flex-wrap gap-3">
+            <h1 className="ab-title">{t(config, "ui.abroad.title")}</h1>
+            <p className="ab-lead">{t(config, "ui.abroad.lead")}</p>
+            <div className="ab-hero__cta">
               {offers.length > 0 ? (
-                <Link href={`/projects/${encodeURIComponent(offers[0].code)}/visit`} className="btn btn-primary gap-2">
-                  <PlayMark className="size-4" />
+                <Link href={`/projects/${encodeURIComponent(offers[0].code)}/visit`} className="ab-btn ab-btn--ink">
+                  <Icon name="video" />
                   {t(config, "ui.abroad.cta_tour")}
+                  <Icon name="arrow" className="ab-go" />
                 </Link>
               ) : null}
-              <a href="#video" className="btn btn-secondary gap-2 border-line">
-                <VideoMark className="size-5" />
+              <a href="#video" className="ab-btn ab-btn--glass">
+                <Icon name="calendar" />
                 {t(config, "ui.abroad.cta_live")}
               </a>
             </div>
           </div>
-
-          <div>
-            <SitePhoto
-              config={config}
-              slot={photoSlot}
-              priority
-              sizes="(min-width: 1024px) 34rem, 100vw"
-              className="rounded-3xl shadow-[var(--shadow-card)]"
-            />
-            <div className="relative z-1 -mt-12 px-3 sm:px-8">
-              <Texts prefixes={["ui.abroad.clock_"]}>
-                <AbroadClocks />
-              </Texts>
-            </div>
+          <div className="ab-hero__clock">
+            <Texts prefixes={["ui.abroad.clock_"]}>
+              <AbroadClocks />
+            </Texts>
           </div>
         </div>
       </section>
 
-      {/* 02 · THE VIRTUAL VISIT, one card per offer: the cover with a play mark, the name, the place. */}
+      {/* 02 · THE VIRTUAL VISIT, one card per offer: the cover, the place, the name, the way in. */}
       {offers.length > 0 ? (
-        <section id="tour" className="scroll-mt-24 mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <div className="max-w-2xl">
-            <h2 className="section-title">{t(config, "ui.abroad.tour_title")}</h2>
-            <p className="mt-3 leading-7 text-muted">{t(config, "ui.abroad.tour_text")}</p>
-          </div>
-          <ul className="-mx-4 mt-6 flex snap-x gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3">
+        <section id="tour" className="ab-sec">
+          <header className="ab-head">
+            <h2 className="ab-h2 ab-h2--ruled">{t(config, "ui.abroad.tour_title")}</h2>
+            <p className="ab-sub">{t(config, "ui.abroad.tour_text")}</p>
+          </header>
+          <ul className="ab-tours">
             {offers.map((offer) => (
-              <li key={offer.id} className="w-[78%] shrink-0 snap-start sm:w-auto">
-                <Link
-                  href={`/projects/${encodeURIComponent(offer.code)}/visit`}
-                  className="group block overflow-hidden rounded-3xl border border-line bg-surface shadow-[var(--shadow-raise)] transition-shadow hover:shadow-[var(--shadow-card)]"
-                >
-                  <div className="relative">
+              <li key={offer.id}>
+                <Link href={`/projects/${encodeURIComponent(offer.code)}/visit`} className="ab-tour">
+                  <div className="ab-tour__pic">
                     <RemotePhoto
                       url={offer.cover_url}
                       alt={offer.cover_alt_ar}
                       seed={offer.id}
-                      sizes="(min-width: 1024px) 22rem, (min-width: 640px) 45vw, 78vw"
-                      className="aspect-4/3 transition-transform duration-700 group-hover:scale-[1.04]"
+                      sizes="(min-width: 1024px) 24rem, (min-width: 768px) 45vw, 76vw"
                     />
-                    <span aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-forest-700/55 via-transparent to-transparent" />
-                    <span className="absolute inset-0 grid place-items-center">
-                      <span className="grid size-16 place-items-center rounded-full bg-paper/90 text-forest shadow-[var(--shadow-float)] backdrop-blur-sm transition-transform group-hover:scale-110">
-                        <PlayMark className="size-6 translate-x-0.5" />
+                    {place(offer) ? (
+                      <span className="ab-chip">
+                        <Icon name="pin" />
+                        {place(offer)}
+                      </span>
+                    ) : null}
+                    <span aria-hidden="true" className="ab-tour__play">
+                      <span>
+                        <Icon name="play" />
                       </span>
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-3 p-4">
-                    <div className="min-w-0">
-                      {/* `auto`: an offer named only in Arabic keeps its own direction on a French page, so the cut falls at
-                          its end and not at its beginning. */}
-                      <p dir="auto" className="truncate font-display text-xl font-bold text-forest">
-                        {offer.name}
-                      </p>
-                      {place(offer) ? <p className="truncate text-caption text-muted">{place(offer)}</p> : null}
-                    </div>
-                    <span className="shrink-0 rounded-full bg-leaf-soft px-3 py-1.5 text-caption font-semibold text-forest">
-                      {t(config, "ui.abroad.tour_cta")}
-                    </span>
-                  </div>
+                  {/* `auto`: an offer named only in Arabic keeps its own direction on a French page, so the cut falls
+                      at its end and not at its beginning. */}
+                  <p dir="auto" className="ab-tour__name">
+                    {offer.name}
+                  </p>
+                  <span className="ab-btn ab-btn--ink ab-btn--sm">
+                    {t(config, "ui.abroad.tour_cta")}
+                    <Icon name="arrow" className="ab-go" />
+                  </span>
                 </Link>
               </li>
             ))}
@@ -174,69 +170,71 @@ export default async function AbroadPage({ searchParams }: PageProps<"/[lang]/ab
         </section>
       ) : null}
 
-      {/* 03 · THE LIVE VIDEO VISIT — the page's one dark band. A phone mid-call on one side (a drawing, not a
-          promise of any screen), the form on the other. */}
-      <section id="video" className="scroll-mt-20 px-0 py-6 sm:px-4 md:py-10">
-        <div className="mx-auto max-w-6xl overflow-hidden bg-forest text-paper sm:rounded-[2rem]">
-          {/* grid-cols-1 is minmax(0, 1fr): without it the row of days, which scrolls sideways, would hold the column
-              at its full width and push the whole page wider than the phone. */}
-          <div className="grid grid-cols-1 gap-8 px-4 py-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-12 lg:px-12 lg:py-14">
-            <div>
-              <h2 className="font-display text-section-title font-bold text-paper">{t(config, "ui.abroad.live_title")}</h2>
-              <p className="mt-3 max-w-lg leading-8 text-paper/85">{t(config, "ui.abroad.live_text")}</p>
-              <ul className="mt-6 space-y-3">
-                <Point icon={<ClockMark className="size-5" />}>{t(config, "ui.abroad.live_point_time")}</Point>
-                <Point icon={<WhatsAppMark className="size-5" />}>
-                  {t(config, "ui.abroad.live_point_length", { minutes: videoMinutes(config) })}
-                </Point>
-                <Point icon={<FamilyMark className="size-5" />}>{t(config, "ui.abroad.live_point_family")}</Point>
-              </ul>
-              <CallScene>
-                {offers[0] ? (
-                  <div className="absolute inset-0">
-                    <RemotePhoto url={offers[0].cover_url} alt="" seed={offers[0].id} sizes="12rem" className="size-full" />
-                  </div>
-                ) : (
-                  <SitePhoto config={config} slot={photoSlot} fill sizes="12rem" />
-                )}
-              </CallScene>
-            </div>
+      {/* 03 · THE LIVE VIDEO VISIT: what it is, in three plain facts, a hand holding the call, and the form that
+          books it at a time on the visitor's own clock. */}
+      <section id="video" className="ab-sec">
+        <div className="ab-live">
+          <div className="ab-live__copy">
+            <h2 className="ab-h2 ab-live__title">
+              <img src="/icons3d/camera.webp" alt="" width={300} height={249} loading="lazy" decoding="async" />
+              {t(config, "ui.abroad.live_title")}
+            </h2>
+            <p className="ab-live__text">{t(config, "ui.abroad.live_text")}</p>
+            <ul className="ab-points">
+              <li>
+                <span>
+                  <Icon name="calendar" />
+                </span>
+                {t(config, "ui.abroad.live_point_time")}
+              </li>
+              <li>
+                <span>
+                  <Icon name="family" />
+                </span>
+                {t(config, "ui.abroad.live_point_family")}
+              </li>
+              <li>
+                <span>
+                  <Icon name="clock" />
+                </span>
+                {t(config, "ui.abroad.live_point_length", { minutes: videoMinutes(config) })}
+              </li>
+            </ul>
+            <img className="ab-live__art" src="/abroad/hand-phone.webp" alt="" width={720} height={1151} loading="lazy" decoding="async" />
+          </div>
 
-            <div className="rounded-3xl bg-surface p-5 text-ink shadow-[var(--shadow-float)] sm:p-7">
-              <h3 className="font-display text-2xl font-bold text-forest">{t(config, "ui.abroad.form_title")}</h3>
-              <div className="mt-4">
-                <Texts prefixes={["ui.abroad.", "legal.consent_text"]}>
-                  <VideoVisitForm
-                    days={days}
-                    offers={offers.map((offer) => ({ code: offer.code, name: offer.name }))}
-                    defaultOffer={defaultOffer}
-                    whatsappHref={whatsappHref}
-                  />
-                </Texts>
-              </div>
-            </div>
+          <div className="ab-form">
+            <h3 className="ab-form__title">
+              <img src="/icons3d/calendar.webp" alt="" width={300} height={260} loading="lazy" decoding="async" />
+              {t(config, "ui.abroad.form_title")}
+            </h3>
+            <Texts prefixes={["ui.abroad.", "legal.consent_text"]}>
+              <VideoVisitForm
+                days={days}
+                offers={offers.map((offer) => ({ code: offer.code, name: offer.name }))}
+                defaultOffer={defaultOffer}
+                whatsappHref={whatsappHref}
+              />
+            </Texts>
           </div>
         </div>
       </section>
 
-      {/* 04 · THE WHOLE PATH FROM ABROAD. */}
+      {/* 04 · THE WHOLE PATH FROM ABROAD, each step with its own object. */}
       {steps.length > 0 ? (
-        <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <h2 className="section-title text-center">{t(config, "ui.abroad.steps_title")}</h2>
-          <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="ab-sec">
+          <h2 className="ab-h2 ab-h2--ruled">{t(config, "ui.abroad.steps_title")}</h2>
+          <ol className="ab-steps">
             {steps.map((step, index) => (
-              // Icon beside the words on a phone (four tall cards were four screens), above them from sm.
-              <li key={step.icon} className="relative flex items-start gap-4 rounded-3xl border border-line bg-surface p-5 sm:block">
-                <span className="absolute end-4 top-4 font-display text-4xl font-bold leading-none text-gold-soft" aria-hidden="true">
-                  {index + 1}
-                </span>
-                <span className="grid size-11 flex-none place-items-center rounded-2xl bg-leaf-soft text-forest">
-                  <StepMark name={step.icon} className="size-5" />
-                </span>
-                <div className="min-w-0 pe-8 sm:pe-0">
-                  <p className="font-display text-xl font-bold text-forest sm:mt-4">{step.title}</p>
-                  <p className="mt-1 text-sm leading-7 text-muted sm:mt-1.5">{step.text}</p>
+              <li key={step.icon} className="ab-step">
+                <div>
+                  <span aria-hidden="true" className="ab-step__n">
+                    {index + 1}
+                  </span>
+                  <p className="ab-step__t">{step.title}</p>
+                  <p className="ab-step__x">{step.text}</p>
                 </div>
+                <img src={`/icons3d/${STEP_ART[step.icon]}.webp`} alt="" width={300} height={260} loading="lazy" decoding="async" />
               </li>
             ))}
           </ol>
@@ -245,56 +243,61 @@ export default async function AbroadPage({ searchParams }: PageProps<"/[lang]/ab
 
       {/* 05 · PASS IT ON (owner, 2026-10-06: «partager»). Most people who live abroad will hear of this page from
           someone at home, so it asks the reader to send it on — with a sentence written for the one receiving it. */}
-      <section className="mx-auto max-w-6xl px-4 pb-6 sm:px-6">
-        <div className="flex flex-col items-start gap-4 rounded-3xl border border-line bg-surface p-6 sm:flex-row sm:items-center sm:p-8">
-          <span className="grid size-12 flex-none place-items-center rounded-2xl bg-leaf-soft text-forest">
-            <ShareMark className="size-6" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="font-display text-2xl font-bold text-forest sm:text-3xl">{t(config, "ui.abroad.share_title")}</h2>
-            <p className="mt-1 leading-7 text-ink/80">{t(config, "ui.abroad.share_text")}</p>
+      <section className="ab-sec">
+        <div className="ab-share">
+          <img src="/hero/field2.webp" alt="" loading="lazy" decoding="async" />
+          <div className="ab-share__panel">
+            <img src="/icons3d/plane.webp" alt="" width={300} height={260} loading="lazy" decoding="async" />
+            <div>
+              <h2>{t(config, "ui.abroad.share_title")}</h2>
+              <p>{t(config, "ui.abroad.share_text")}</p>
+            </div>
+            <ShareButton text={t(config, "ui.abroad.share_message")} className="ab-btn ab-btn--paper">
+              <WhatsAppMark className="size-5" />
+              {t(config, "ui.abroad.share_cta")}
+            </ShareButton>
           </div>
-          <ShareButton text={t(config, "ui.abroad.share_message")} className="btn btn-primary shrink-0 gap-2">
-            <WhatsAppMark className="size-5" />
-            {t(config, "ui.abroad.share_cta")}
-          </ShareButton>
         </div>
       </section>
 
       {/* 06 · THE SUMMER, AND A LINE HOME. */}
-      <section className="mx-auto grid max-w-6xl gap-4 px-4 pb-14 pt-4 sm:px-6 md:grid-cols-2">
-        <div className="flex flex-col rounded-3xl bg-gold-soft/70 p-6 sm:p-8">
-          <span className="grid size-12 place-items-center rounded-2xl bg-surface text-gold">
-            <SunMark className="size-6" />
-          </span>
-          <h2 className="mt-4 font-display text-3xl font-bold text-forest">{t(config, "ui.abroad.summer_title")}</h2>
-          <p className="mt-2 flex-1 leading-7 text-ink/80">{t(config, "ui.abroad.summer_text")}</p>
-          <Link href={offersOpen ? "/projects" : "/start"} className="btn btn-primary mt-5 self-start">
-            {t(config, "ui.abroad.summer_cta")}
-          </Link>
+      <section className="ab-sec ab-duo">
+        <div className="ab-note ab-note--sun">
+          <img src="/icons3d/sun.webp" alt="" width={300} height={270} loading="lazy" decoding="async" />
+          <div>
+            <h2>{t(config, "ui.abroad.summer_title")}</h2>
+            <p>{t(config, "ui.abroad.summer_text")}</p>
+            <Link href={offersOpen ? "/projects" : "/start"} className="ab-btn ab-btn--ink ab-btn--sm">
+              {t(config, "ui.abroad.summer_cta")}
+              <Icon name="arrow" className="ab-go" />
+            </Link>
+          </div>
         </div>
-        <div className="flex flex-col rounded-3xl border border-line bg-surface p-6 sm:p-8">
-          <span className="grid size-12 place-items-center rounded-2xl bg-leaf-soft text-forest">
-            <PhoneMark className="size-6" />
-          </span>
-          <h2 className="mt-4 font-display text-3xl font-bold text-forest">{t(config, "ui.abroad.contact_title")}</h2>
-          <p className="mt-2 flex-1 leading-7 text-ink/80">{t(config, "ui.abroad.contact_text")}</p>
-          {phone ? (
-            <CallChooser phone={phone} whatsapp={whatsapp} className="btn btn-secondary mt-5 gap-2 self-start border-line">
-              <WhatsAppMark className="size-5 text-[#128c4a]" />
-              {t(config, "ui.abroad.contact_cta")}
-            </CallChooser>
-          ) : whatsappHref ? (
-            <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="btn btn-secondary mt-5 gap-2 self-start border-line">
-              <WhatsAppMark className="size-5 text-[#128c4a]" />
-              {t(config, "ui.abroad.contact_cta")}
-            </a>
-          ) : null}
+        <div className="ab-note">
+          <img src="/icons3d/headset.webp" alt="" width={265} height={300} loading="lazy" decoding="async" />
+          <div>
+            <h2>{t(config, "ui.abroad.contact_title")}</h2>
+            <p>{t(config, "ui.abroad.contact_text")}</p>
+            {phone ? (
+              <CallChooser phone={phone} whatsapp={whatsapp} className="ab-btn ab-btn--line ab-btn--sm">
+                <WhatsAppMark className="size-5 text-[#128c4a]" />
+                {t(config, "ui.abroad.contact_cta")}
+              </CallChooser>
+            ) : whatsappHref ? (
+              <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="ab-btn ab-btn--line ab-btn--sm">
+                <WhatsAppMark className="size-5 text-[#128c4a]" />
+                {t(config, "ui.abroad.contact_cta")}
+              </a>
+            ) : null}
+          </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }
+
+/** The 3D object of each step (public/icons3d/), by the step's key. */
+const STEP_ART = { choose: "map", book: "calendar", sign: "suitcase", follow: "laptop" } as const;
 
 /** The offers anyone may see, in the visitor's language, the ones with a picture first. */
 async function liveOffers(config: PublicConfig): Promise<PublicProject[]> {
@@ -318,154 +321,4 @@ async function takenTimes(): Promise<string[]> {
     return [];
   }
   return Array.isArray(data) ? data.filter((value): value is string => typeof value === "string") : [];
-}
-
-function Point({ icon, children }: { icon: ReactNode; children: ReactNode }) {
-  return (
-    <li className="flex items-center gap-3">
-      <span className="grid size-10 flex-none place-items-center rounded-full bg-paper/10 text-gold-bright">{icon}</span>
-      <span className="font-semibold text-paper">{children}</span>
-    </li>
-  );
-}
-
-/**
- * A phone in the middle of a video call: the grove filling the screen, a small square of the person calling,
- * the three round buttons. A drawing — it stands for the call, it does not show one — so it is hidden from
- * assistive technology and from narrow phones, where the form needs the room.
- */
-function CallScene({ children }: { children: ReactNode }) {
-  return (
-    <div aria-hidden="true" className="mt-10 hidden justify-center sm:flex lg:justify-start">
-      <div className="relative">
-        <div className="absolute -inset-6 rounded-full bg-gold-bright/15 blur-2xl" />
-        <div className="relative aspect-[9/17] w-48 overflow-hidden rounded-[2.2rem] border-[6px] border-ink bg-ink shadow-[var(--shadow-float)]">
-          {children}
-          <span className="absolute inset-x-0 top-0 h-16 bg-linear-to-b from-ink/60 to-transparent" />
-          <span className="absolute start-3 top-3 flex items-center gap-1.5 rounded-full bg-ink/50 px-2 py-1">
-            <span className="size-2 rounded-full bg-danger" />
-            <span dir="ltr" className="text-[0.6rem] font-semibold tabular-nums text-paper">
-              12:48
-            </span>
-          </span>
-          <span className="absolute end-3 top-3 grid h-16 w-12 place-items-center rounded-xl border-2 border-paper/70 bg-forest-600">
-            <svg viewBox="0 0 24 24" className="size-7 text-paper/80" fill="currentColor">
-              <circle cx="12" cy="9" r="4" />
-              <path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6Z" />
-            </svg>
-          </span>
-          <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-3 bg-linear-to-t from-ink/70 to-transparent pb-4 pt-10">
-            <span className="grid size-9 place-items-center rounded-full bg-paper/20 text-paper">
-              <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                <rect x="9" y="3" width="6" height="11" rx="3" />
-                <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-              </svg>
-            </span>
-            <span className="grid size-11 place-items-center rounded-full bg-danger text-paper">
-              <PhoneMark className="size-5 rotate-[135deg]" />
-            </span>
-            <span className="grid size-9 place-items-center rounded-full bg-paper/20 text-paper">
-              <VideoMark className="size-4" />
-            </span>
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const STROKE = {
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 1.8,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-} as const;
-
-function GlobeMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className={className} {...STROKE}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3Z" />
-    </svg>
-  );
-}
-
-function PlayMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className={className} fill="currentColor">
-      <path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5Z" />
-    </svg>
-  );
-}
-
-function VideoMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className={className} {...STROKE}>
-      <rect x="3" y="6" width="13" height="12" rx="2.5" />
-      <path d="m16 10.5 5-3v9l-5-3" />
-    </svg>
-  );
-}
-
-function ClockMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className={className} {...STROKE}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3 2" />
-    </svg>
-  );
-}
-
-function FamilyMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className={className} {...STROKE}>
-      <circle cx="8" cy="7" r="3" />
-      <circle cx="17" cy="9" r="2.4" />
-      <path d="M2.5 20c.6-3.6 2.8-5.5 5.5-5.5s4.9 1.9 5.5 5.5M14 15.2c.9-.6 1.9-.9 3-.9 2.3 0 4 1.6 4.5 4.7" />
-    </svg>
-  );
-}
-
-function SunMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className={className} {...STROKE}>
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" />
-    </svg>
-  );
-}
-
-function StepMark({ name, className }: { name: "choose" | "book" | "sign" | "follow"; className?: string }) {
-  const paths: Record<typeof name, ReactNode> = {
-    choose: (
-      <>
-        <circle cx="11" cy="11" r="6.5" />
-        <path d="m20 20-4.2-4.2" />
-      </>
-    ),
-    book: (
-      <>
-        <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
-        <path d="M3.5 10h17M8 3v4M16 3v4M8.5 14.5l2 2 4-4" />
-      </>
-    ),
-    sign: (
-      <>
-        <path d="M4 20h16" />
-        <path d="M14.5 4.5 19.5 9.5 10 19H5v-5Z" />
-      </>
-    ),
-    follow: (
-      <>
-        <path d="M12 21v-7" />
-        <path d="M12 14c-4 0-6.5-2.6-6.5-6 3.6 0 6.5 2.4 6.5 6Zm0 0c4 0 6.5-2.6 6.5-6-3.6 0-6.5 2.4-6.5 6Z" />
-      </>
-    ),
-  };
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className={className} {...STROKE}>
-      {paths[name]}
-    </svg>
-  );
 }

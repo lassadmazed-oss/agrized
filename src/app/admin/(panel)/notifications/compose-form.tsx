@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 
 import type { ActionResult } from "@/components/admin/action-form";
 import { PUSH_AUDIENCES, PUSH_ROUTES, type PushAudience } from "@/lib/backoffice/push-campaigns";
+import { PhoneField } from "@/components/site/phone-field";
 
 /**
  * The form that writes one notification, with a picture of how it will look on the phone beside it.
@@ -166,7 +167,7 @@ export function ComposeForm({
         {audience === "phone" ? (
           <label className="block space-y-1">
             <span className="text-sm font-semibold">رقم التلفون</span>
-            <input name="phone" required inputMode="tel" dir="ltr" className="field w-full sm:max-w-xs" placeholder="98 123 456" />
+            <PhoneField id="push-phone" name="phone" required wrapperClassName="sm:max-w-xs" className="field w-full" placeholder="98 123 456" />
           </label>
         ) : null}
 

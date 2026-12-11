@@ -68,6 +68,9 @@ import type {
   ZitountiVisitRow,
 } from "@/lib/zitounti";
 
+import { AuthArt } from "@/components/site/auth/auth-art";
+import { authArt, authGlyph } from "@/components/site/auth/auth-pictures";
+
 import { ClientLoginForm } from "./login-form";
 import { LOGIN_INITIAL, type LoginState } from "./login-state";
 
@@ -1139,18 +1142,34 @@ export async function ClientLoginPanel({
   );
 
   return (
-    <div className="mx-auto w-full max-w-md px-4 py-section">
-      <h1 className="font-display text-2xl font-bold text-forest-700">{title}</h1>
-      <p className="mt-2 text-[0.95rem] leading-7 text-muted">{note}</p>
-      <div className="card mt-6 p-card">
-        {/* Keyed on the mode: useActionState reads its initial state once, at mount, so the form that was
-            drawn at «أنشئ كلمة سرّ» must be remounted — not re-rendered — when the buyer signs out from that
-            step and the page comes back as the plain door. */}
-        <Texts prefixes={["ui.login."]}>
-          <ClientLoginForm key={mode} helpPhone={help || null} initialState={initialState} />
-        </Texts>
+    // THE DOOR, IN THE LANDING PAGE'S HAND (owner, 2026-12-11: «redesign the login and the signup to match
+    // our style»): one soft panel, the grove and the buyer's own olive tree on its picture side (the clay gate
+    // it opened with was not liked), the form on its paper
+    // side. The title and the note are handed INTO the form, which draws them beside the picture of the
+    // step it is on — the step is the form's state, and only it knows which picture that is.
+    <div className="au au-login">
+      <div className="au-shell">
+        <AuthArt picture={authArt("tree")} chips={[authGlyph("lock"), authGlyph("phone"), authGlyph("sms")]} />
+        <div className="au-card">
+          {/* Keyed on the mode: useActionState reads its initial state once, at mount, so the form that was
+              drawn at «أنشئ كلمة سرّ» must be remounted — not re-rendered — when the buyer signs out from
+              that step and the page comes back as the plain door. */}
+          <Texts prefixes={["ui.login."]}>
+            <ClientLoginForm
+              key={mode}
+              helpPhone={help || null}
+              initialState={initialState}
+              heading={
+                <>
+                  <h1 className="au-title">{title}</h1>
+                  <p className="au-note">{note}</p>
+                </>
+              }
+            />
+          </Texts>
+          <PhoneLanguage className="mt-6" />
+        </div>
       </div>
-      <PhoneLanguage className="mt-6" />
     </div>
   );
 }

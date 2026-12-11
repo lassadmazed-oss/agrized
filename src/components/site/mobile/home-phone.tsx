@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 
-import { LogoMark } from "@/components/brand/logo";
-import { Wordmark } from "@/components/brand/wordmark";
 import Link from "@/components/site/link";
 
 /**
@@ -114,9 +112,25 @@ export type HomePhoneProps = {
    * this file being touched again.
    */
   offersSection?: ReactNode;
-  /** What exactly a buyer ends up with, and one worked example. Both after the offers, before the counter. */
+  /** What exactly a buyer ends up with (before the counter), and one worked example (after it). */
   trust?: ReactNode;
   example?: ReactNode;
+  /**
+   * THE SHOWCASE (owner, 2026-12-11, from the four-band reference): the figures band, the clients' words, the
+   * offers carousel and the four steps, drawn in depth and FULL-BLEED — leaves hang off the screen's own
+   * edges, so it cannot live inside the column. The column therefore closes above it and reopens below.
+   *
+   * When it is given it REPLACES two things this file draws: the figures bar (the band inside the showcase
+   * prints the same four figures, and the same numbers twice in one scroll is a stutter) and the offers
+   * section (its first band IS the offers). Nothing passes it → the page is exactly what it was.
+   */
+  showcase?: ReactNode;
+  /**
+   * A figures band on a sheet of its own, printed directly above `showcase`. It was needed for a few hours on
+   * 2026-12-11, while the services stood between the figures and the offers; in the order the owner settled
+   * on that evening the figures open the showcase's own sheet, so the page passes nothing here today.
+   */
+  figures?: ReactNode;
   copy: {
     badge: string;
     line: string;
@@ -171,14 +185,14 @@ export function HomePhone({
   offersSection,
   trust,
   example,
+  showcase,
+  figures,
   copy,
   stats,
   offers,
-  guideHref,
   offersHref,
   progressNote,
   progressPercent,
-  language,
 }: HomePhoneProps) {
   const shownStats = stats.filter((stat) => stat.value !== null);
 
@@ -195,7 +209,7 @@ export function HomePhone({
           `data-phone-screen` stays: the rule that reads it (globals.css) is inside `@media (width < 48rem)`,
           so it still takes the site header off a phone that carries its own furniture, and still leaves the
           header alone on a wide screen where the bar is the only navigation there is. */}
-      <div className="mx-auto max-w-md px-4 pb-6 pt-3 md:max-w-5xl md:px-6 md:pb-14 md:pt-6 lg:max-w-6xl">
+      <div className={`mx-auto max-w-md px-4 pt-3 md:max-w-5xl md:px-6 lg:max-w-6xl ${showcase ? "md:pt-0" : "md:pt-6"}`}>
         {/* THE BRAND, ON A PHONE ONLY (owner, 2026-10-03: «in the mobile view i dont see any logo»).
             He was right, and it was not the logo that was missing — it was the whole bar. `data-phone-screen`
             above takes the site header off below md, which is deliberate: this screen carries its own
@@ -225,13 +239,11 @@ export function HomePhone({
             would have been a hole punched in the image — and glass over a changing photograph is exactly as
             legible as whatever frame is behind it that week. In the header it is the site's own chip: paper,
             a hairline border, forest text, the same control the wide header has carried all along. */}
-        <div className="mb-3 flex items-center justify-between gap-3 md:hidden">
-          {language}
-          <Link href="/" className="ms-auto flex w-fit flex-row-reverse items-center gap-snug rounded-xl ltr:flex-row">
-            <LogoMark className="h-9 w-auto" />
-            <Wordmark className="text-[1.15rem] leading-none" />
-          </Link>
-        </div>
+        {/* 2026-12-11: THE ROW THAT STOOD HERE IS THE SITE'S BAR NOW. The lockup and the language chip the two
+            notes above put on this screen are what the redrawn bar carries on a phone (site-header.tsx), with
+            the behaviour a row in the page cannot have: it stays with the reader, folds as he scrolls and
+            steps aside on the way down. site-header.css puts the bar back on this one phone screen, so
+            the lockup is still on the end side and the language chip still on top — once. */}
 
         {/* 0 · The quote strip — on a phone only (owner, 2026-09-24: «remove the quotes from the desktop
             view»). It is a sliding card of proverbs: on a 375px screen, above a photograph, it reads as the
@@ -258,56 +270,18 @@ export function HomePhone({
 
             The language chip stays on the picture's corner: it is a control, not content, and it is the one
             thing that belongs over the image. */}
-        <section className="grid items-center gap-4 md:gap-6 lg:grid-cols-2 lg:gap-12">
-          {/* The words come SECOND in the source and first from lg, so a phone opens on the photograph —
-              which is what he is actually missing — and a wide screen reads words-then-picture. */}
-          <div className="order-2 text-center lg:order-1 lg:text-start">
-            {copy.badge ? (
-              <span className="pill mb-2 bg-gold-soft text-forest ring-1 ring-gold/30 md:mb-4 lg:mb-6">
-                <LeafGlyph />
-                {copy.badge}
-              </span>
-            ) : null}
-            {/* NO `tracking-*` AT ANY WIDTH. Letter-spacing breaks the joins in Arabic, which this project
-                has already written down once in landing/hero.tsx. The size and the leading do the work. */}
-            <p className="font-display text-[1.75rem] font-bold leading-[1.15] text-forest md:text-5xl lg:max-w-[15ch] lg:text-[3.75rem] lg:leading-[1.04] xl:text-[4.25rem]">
-              {copy.line}
-            </p>
-            {/* It can be read at every width now: there is no photograph underneath it to lose a contest
-                with. It used to be printed from lg only because below that it sat on the darkest part of
-                the wash, on top of the picture, in a card 13rem tall. */}
-            {copy.lead ? (
-              <p className="mx-auto mt-2.5 max-w-prose text-sm leading-7 text-muted md:mt-4 md:text-base md:leading-8 lg:mx-0 lg:mt-7 lg:max-w-[33rem] lg:text-lg">
-                {copy.lead}
-              </p>
-            ) : null}
-            <div className="mt-4 flex flex-wrap justify-center gap-2 md:mt-6 lg:mt-9 lg:justify-start lg:gap-3">
-              <Link href={offersHref} className="btn btn-primary gap-2 lg:min-h-[3.25rem] lg:px-7 lg:text-base">
-                {copy.exploreCta}
-                <ArrowGo className="size-4" />
-              </Link>
-              <Link href={guideHref} className="btn btn-secondary border-line lg:min-h-[3.25rem] lg:px-7 lg:text-base">
-                {copy.guideCta}
-              </Link>
-            </div>
-          </div>
-
-          {/* The picture, and nothing over it but the chip. A ratio per width rather than a fixed height:
-              wide on a phone where it is the top of the screen, and tall beside the words on a desktop so
-              the two columns finish together. */}
-          <div className="order-1 lg:order-2">
-            <div className="group relative aspect-[4/3] overflow-hidden rounded-3xl shadow-[var(--shadow-card)] sm:aspect-[16/10] lg:aspect-[4/5] lg:rounded-[2rem] lg:shadow-[var(--shadow-float)]">
-              <div className="absolute inset-0 [&_img]:transition-transform [&_img]:duration-[1.2s] group-hover:[&_img]:scale-[1.03]">
-                {hero}
-              </div>
-              {/* A hairline, not a wash: it closes the card against the page without touching the image. */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-3xl ring-1 ring-inset ring-ink/10 lg:rounded-[2rem]"
-              />
-            </div>
-          </div>
-        </section>
+        {/* THE STAGE, ON A PHONE (owner, 2026-12-11). The words-beside-a-photograph band that stood here is
+            gone: the page's first screen is the depth stage now (landing/hero-stage.tsx), at every width.
+            From md the page prints it full-bleed above this column; on a phone it belongs HERE, under the
+            brand row and the quote strip, so it is handed in as `hero` and bleeds to the screen's edges. */}
+        {/* UNDER THE SITE'S BAR (owner, 2026-12-11: «add the bg under the header»): while nothing stands above
+            it the stage starts at the very top of the screen — `-mt-3` takes back this column's top padding —
+            and the bar floats over its photograph. `data-under-bar` is what tells the bar it may leave the
+            flow (site-header.css) and the stage to keep its words clear of it (`.hs`, globals.css). With the
+            quote strip on, neither happens and the bar sits above the strip as before. */}
+        <div className={quotes ? "-mx-4 md:hidden" : "-mx-4 -mt-3 md:hidden"} data-under-bar={quotes ? undefined : ""}>
+          {hero}
+        </div>
 
         {/* 2 · The figures. ONE bar with hairlines, not four floating tiles: four cards on four grounds read
             as four separate claims, and these are one fact about the same thing. */}
@@ -316,7 +290,7 @@ export function HomePhone({
             and the evidence for it — instead of a picture followed by a statistic. The bar is inset from the
             card's edges so the rounded corners of the photograph still read behind it, and it is raised above
             the hero so its own shadow falls on the image. */}
-        {shownStats.length > 0 ? (
+        {shownStats.length > 0 && !showcase ? (
           // It used to be lifted onto the foot of the hero photograph, which was one composition with it.
           // The picture is its own column now, so the bar is simply the next thing down the page.
           <section className="card mt-3 flex items-center shadow-[var(--shadow-card)] md:mt-5">
@@ -340,14 +314,33 @@ export function HomePhone({
             guideHref — the exact two destinations the hero's own two buttons already carry, one screen
             above. Two cards restating the two buttons is not a second chance to choose; it is the same
             choice asked twice, and it pushed everything real further down the page. */}
+      </div>
 
-        {install}
+      {/* THE ORDER OF THE PAGE IS THE OWNER'S, SECTION BY SECTION (2026-12-11, evening: «i want to reorganize
+          the sections: first after the hero i want this … then this … then this», each one pasted from the
+          page). After the first screen: the services and the regions → the figures band → the offers → the
+          four steps → «منصة ذكية» and its dark card → «لمن الزيتونة؟» → «وين وصلنا؟» → the worked example →
+          the journey film → the questions and the ask → the app.
 
-        {story}
+          IT REPLACES «order 2» of the same afternoon (who it is for → steps → offers → services → trust),
+          which he had picked from a scored list and then saw on the page. What he keeps from it: the example
+          and the film stay deep, the app stays last. What he changed: what the company DOES and how big it
+          already is come first, before any offer; «لمن الزيتونة؟» moves down to open the counter («maybe this
+          before وين وصلنا؟»). His list pasted the offers twice and never named the four steps; they stand in
+          that second place, directly under the offers, where his own four-band reference has them.
 
-        {journey}
+          Every slot is the same drawing it was; only its place changed. */}
 
-        {abroad}
+      {/* «إنت تستثمر، وإحنا نتلهاو» and «وين تحب تكون أرضك؟» — what the company does, first. */}
+      {services}
+
+      {/* The figures band, the clients' words, the offers and the four steps arrive on ONE sheet of paper, in
+          that order, as `showcase` (the page hands them in already ordered). `figures` is the slot for a
+          figures band that has to stand apart from that sheet; nothing passes it today. */}
+      {figures}
+      {showcase}
+
+      <div className="mx-auto max-w-md px-4 pb-6 md:max-w-5xl md:px-6 md:pb-14 lg:max-w-6xl">
 
         {/* 4 · The offers, sliding (owner, 2026-09-22: «make this section slide infinitely»). A two-per-line
             grid showed four of thirteen and gave no sign the rest existed; a strip that never stops says
@@ -355,7 +348,7 @@ export function HomePhone({
             rest of the site uses: the list is rendered twice and the track travels exactly -50%, so the seam
             lands on an identical copy and nothing here has to know how many offers there are. The second copy
             is aria-hidden — it is the same offers, and a reader told there are twenty-six is told wrong. */}
-        {offersSection ?? (offers.length > 0 ? (
+        {showcase ? null : offersSection ?? (offers.length > 0 ? (
           <section className="mt-4 md:mt-8">
             <div className="flex items-baseline justify-between px-0">
               <h2 className="font-display text-xl font-bold text-forest md:text-3xl">{copy.offersTitle}</h2>
@@ -411,58 +404,51 @@ export function HomePhone({
         ) : null)}
 
         {trust}
-        {example}
-
-        {/* 5 · Where the counter has got to (owner, 2026-09-24: «add these 2 in the landing page»).
-            The full band was written for the landing page it was then taken off — six counted figures, the
-            «عشرات الأشخاص بدات» line and the goal — and what stood here instead was a single bar carrying one
-            of those six. The band is back, and it answers #million; the short bar below is what shows when
-            the statistics module is closed and there is no band to render. */}
-        {progressBand ? (
-          <div className="mt-3 overflow-hidden rounded-3xl md:mt-5">{progressBand}</div>
-        ) : progressNote ? (
-          <section id="million" className="card mt-3 scroll-mt-24 p-3 md:mt-5 md:p-6">
-            <div className="flex items-baseline justify-between gap-2">
-              <p className="text-[0.8125rem] font-semibold text-ink">{copy.progressTitle}</p>
-              <p className="text-[0.625rem] text-muted">{progressNote}</p>
-            </div>
-            {progressPercent !== null ? (
-              <span aria-hidden="true" className="mt-2 block h-1.5 overflow-hidden rounded-full bg-line">
-                <span
-                  className="counter-fill block h-full rounded-full bg-leaf"
-                  style={{ inlineSize: `${Math.min(100, Math.max(2, progressPercent))}%` }}
-                />
-              </span>
-            ) : null}
-          </section>
-        ) : null}
-
-        {/* 5b · «إنت تستثمر، وإحنا نتلهاو» — what the company keeps doing after the money changes hands, and
-            where the land can be. Both lists are database rows (option_items `agrized_service`, and the active
-            governorates), and `site.services_note` — «الخدمات اختيارية، وشروطها وأسعارها تتوضّح قبل الإمضاء» —
-            is why the chip row cannot be read as «free». It sits after the counter because it answers the
-            question the figures raise: «fine, but what do I actually get». */}
-        {services ? <div className="mt-3 md:mt-5">{services}</div> : null}
-
-        {/* 6 · The stranger's questions, then the ask. Owner, 2026-09-23: both were on the wide screen
-            only — a visitor on a telephone reached the offers, the figures, and then the footer, with
-            the objections answered nowhere and nothing at the end to act on.
-
-            The order is the one the wide page already argues for: questions first, ask second. Someone
-            still hesitating is not asked to register; someone whose last doubt has just been answered
-            is. Each arrives with `.reveal`, the scroll-driven lift the rest of the site uses, so they
-            come up into place as they are scrolled to rather than all at once on load. */}
-        {/* On a wide screen the questions and the ask sit side by side — the arrangement the page used to
-            have before there was one composition, and the reason it worked: a column of six questions and a
-            photographic card are each about half a screen, and stacked they are two scrolls of half-empty
-            page. Below `lg` they stack, questions first, which is the order a stranger reads them in. */}
-        {faq || closing ? (
-          <section className="mt-4 grid gap-3 md:mt-8 md:gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-start">
-            {faq ? <div className="reveal">{faq}</div> : null}
-            {closing ? <div className="reveal">{closing}</div> : null}
-          </section>
-        ) : null}
       </div>
+
+      {/* «لمن الزيتونة؟» — full-bleed, like every grove band (`.gv-wrap`, grove.css keeps each one's measure).
+          It opens the counter now: whose tree it would be, then how many people already have one. */}
+      {story}
+
+      {/* «وين وصلنا؟» answers #million. With the statistics module closed there is no band, and the one-line
+          bar below says the little that may be said. */}
+      {progressBand ??
+        (progressNote ? (
+          <div className="mx-auto max-w-md px-4 md:max-w-5xl md:px-6 lg:max-w-6xl">
+            <section id="million" className="card mt-3 scroll-mt-24 p-3 md:mt-5 md:p-6">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="text-[0.8125rem] font-semibold text-ink">{copy.progressTitle}</p>
+                <p className="text-[0.625rem] text-muted">{progressNote}</p>
+              </div>
+              {progressPercent !== null ? (
+                <span aria-hidden="true" className="mt-2 block h-1.5 overflow-hidden rounded-full bg-line">
+                  <span
+                    className="counter-fill block h-full rounded-full bg-leaf"
+                    style={{ inlineSize: `${Math.min(100, Math.max(2, progressPercent))}%` }}
+                  />
+                </span>
+              ) : null}
+            </section>
+          </div>
+        ) : null)}
+
+      {/* I · one person, all the way through. Deep in the page on purpose: it is for whoever wants detail. */}
+      {example}
+
+      {/* G · the journey film, and the diaspora column in it. It used to rest on the grass of «لمن الزيتونة؟»
+          directly above; it stands on its own now (grove.css: `.gv-story + .gv-journey` is the old join). */}
+      {journey}
+      {abroad}
+
+      {/* The questions and the ask arrive as ONE band (landing/grove-last.tsx lays the two side by side
+          on a wide screen): the page hands it in as `closing`, and `faq` stays for a page that wants the
+          questions alone. */}
+      {faq}
+      {closing}
+
+      {/* E · «ثبّت التطبيق», last: nobody installs an app for something he has not decided he wants. It still
+          renders nothing unless the browser has offered the install. */}
+      <div className="mx-auto max-w-md px-4 pb-6 empty:hidden md:max-w-5xl md:px-6 md:pb-10 lg:max-w-6xl">{install}</div>
     </div>
   );
 }
@@ -547,21 +533,6 @@ function OfferTile({ offer, from }: { offer: HomePhoneOffer; from: string }) {
   );
 }
 
-function LeafGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-3" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M11 20C11 12 14 7 21 4c1 7-2 13-10 14z" />
-    </svg>
-  );
-}
 
-/** Forward: drawn toward the physical left for the Arabic page, turned on a left-to-right one. */
-function ArrowGo({ className }: { className: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={`${className} ltr:-scale-x-100`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 12H4m0 0 6-6m-6 6 6 6" />
-    </svg>
-  );
-}
 
 

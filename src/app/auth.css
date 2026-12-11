@@ -1,0 +1,1222 @@
+/* =================================================================================================
+ * THE TWO DOORS — sign-in (/zitounti) and the request form (/register)
+ * (owner, 2026-12-11: «redesign the login and the signup to match our style … only custom icons»)
+ *
+ * The landing page's vocabulary, on a form: cream paper, forest ink, a little gold; one big soft panel
+ * with a picture side and a paper side; the first screen's display face for headings; pictures — files in
+ * public/auth/ — for every icon. The shared form classes (`.field`, `.btn`, `.choice`, `.label`) keep
+ * their names and their behaviour; inside `.au` they only change their clothes, so no other screen moves.
+ *
+ * MOTION, all transforms and opacity: the panel rises in once; the picture floats and its glyphs bob;
+ * the olive sways from its foot; a step's picture pops when the step changes; a field's icon wakes when
+ * the field is typed in. All of it stops under prefers-reduced-motion.
+ * ================================================================================================= */
+
+.au {
+  --au-ink: #14391f;
+  --au-forest: #1f4a2c;
+  --au-leaf: #3f8f3a;
+  --au-gold: #c9a646;
+  --au-gold-deep: #9a7420;
+  --au-cream: #faf6ea;
+  --au-sand: #f3ecd9;
+  --au-muted: #4c5a50;
+  --au-line: rgb(20 57 31 / 0.14);
+  --au-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  padding: clamp(0.75rem, 2.4vw, 2.25rem) clamp(0.75rem, 4vw, 4rem) clamp(2rem, 5vw, 4rem);
+  color: var(--au-ink);
+}
+
+.au-shell {
+  display: grid;
+  max-inline-size: 68rem;
+  margin-inline: auto;
+  /* clip, not hidden: the request form's picture side stays in view while its page scrolls, and a
+     scroll container here would be what it sticks to instead of the window */
+  overflow: clip;
+  border-radius: clamp(1.5rem, 3vw, 2.5rem);
+  background: linear-gradient(180deg, #fffdf7, var(--au-cream));
+  box-shadow:
+    0 50px 80px -50px rgb(16 44 22 / 0.55),
+    0 2px 0 rgb(255 255 255 / 0.9) inset,
+    0 0 0 1px rgb(20 57 31 / 0.07);
+  animation: au-in 0.7s var(--au-ease) both;
+}
+@media (width >= 62rem) {
+  .au-shell {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1fr);
+    min-block-size: 39rem;
+  }}
+
+/* ---- the picture side ----------------------------------------------------------------------------- */
+.au-art {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 11.5rem;
+  background:
+    linear-gradient(180deg, rgb(13 44 24 / 0.28), rgb(13 44 24 / 0.1) 36%, rgb(11 38 20 / 0.86)),
+    url("/hero/grove2.webp") 50% 40% / cover no-repeat,
+    var(--au-forest);
+  color: #fff;
+}
+.au-art__pin {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.au-art__stage {
+  position: relative;
+  flex: 1;
+  min-block-size: 11.5rem;
+}
+.au-art__halo {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  inline-size: min(96%, 28rem);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 244 200 / 0.5), rgb(255 244 200 / 0.14) 58%, transparent);
+  animation: au-breathe 7s ease-in-out infinite;
+}
+.au-art__pic {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  inline-size: min(72%, 21rem);
+  aspect-ratio: 1;
+  object-fit: contain;
+  translate: -50% -50%;
+  filter: drop-shadow(0 26px 22px rgb(6 24 12 / 0.5));
+  animation:
+    au-pop 0.6s var(--au-ease) both,
+    au-float 7s ease-in-out 0.6s infinite;
+}
+.au-art__ground {
+  position: absolute;
+  left: 50%;
+  top: calc(48% + min(26%, 7.6rem));
+  inline-size: min(52%, 15rem);
+  block-size: 1.1rem;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(4 18 9 / 0.6), transparent);
+  filter: blur(4px);
+  animation: au-shadow 7s ease-in-out 0.6s infinite;
+}
+.au-art__chip {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  inline-size: clamp(2.6rem, 5.2vw, 3.5rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgb(255 253 246 / 0.92);
+  box-shadow:
+    0 14px 24px -12px rgb(4 18 9 / 0.7),
+    0 0 0 1px rgb(255 255 255 / 0.6) inset;
+  animation: au-bob 5.5s ease-in-out calc(var(--i) * -1.7s) infinite;
+}
+.au-art__chip img {
+  inline-size: 46%;
+  block-size: 46%;
+  object-fit: contain;
+}
+.au-art__chip:nth-of-type(3) {
+  left: 12%;
+  top: 20%;
+}
+.au-art__chip:nth-of-type(4) {
+  right: 10%;
+  top: 30%;
+}
+.au-art__chip:nth-of-type(5) {
+  left: 20%;
+  bottom: 14%;
+}
+/* The olive: one sharp branch up from the panel's foot, one soft one down from its top corner — both
+   start beyond the edge, where a plant would. */
+.au-art__branch,
+.au-art__leaf {
+  position: absolute;
+  z-index: 1;
+  background: center / contain no-repeat;
+  pointer-events: none;
+}
+.au-art__branch {
+  right: -2.25rem;
+  bottom: -3.5rem;
+  inline-size: clamp(8rem, 17vw, 12.5rem);
+  aspect-ratio: 480 / 580;
+  background-image: url("/grove/branch.webp");
+  scale: -1 1;
+  transform-origin: 50% 100%;
+  animation: au-sway 9s ease-in-out infinite;
+}
+.au-art__leaf {
+  left: -3.5rem;
+  top: -4.25rem;
+  inline-size: clamp(8.5rem, 18vw, 13rem);
+  aspect-ratio: 408 / 475;
+  background-image: url("/grove/leaf-b3.webp");
+  rotate: 168deg;
+  transform-origin: 50% 0;
+  animation: au-sway-down 12s ease-in-out -4s infinite;
+}
+@media (width < 62rem) {
+  .au-art__pic {
+    inline-size: auto;
+    block-size: 74%;
+  }
+  .au-art__halo {
+    inline-size: auto;
+    block-size: 96%;
+  }
+  .au-art__ground {
+    display: none;
+  }}
+
+/* ---- the paper side ------------------------------------------------------------------------------- */
+.au-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-inline-size: 0;
+  --au-pad: clamp(1.25rem, 4vw, 3rem);
+  padding: var(--au-pad);
+}
+.au-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-block-end: 1.5rem;
+}
+.au-badge {
+  flex: none;
+  inline-size: clamp(3.75rem, 9vw, 5rem);
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 10px rgb(16 44 22 / 0.22));
+  animation: au-pop 0.55s var(--au-ease) both;
+}
+.au-title {
+  font-family: var(--font-stage), var(--font-display), var(--font-sans);
+  font-size: clamp(1.5rem, 3.2vw, 2.05rem);
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--au-ink);
+  outline: none;
+}
+.au-note {
+  margin-block-start: 0.35rem;
+  font-size: 0.95rem;
+  line-height: 1.75;
+  color: var(--au-muted);
+}
+
+/* ---- the shared form classes, dressed for these two screens --------------------------------------- */
+.au .label {
+  margin-block-end: 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--au-ink);
+}
+.au .field {
+  min-block-size: 3.35rem;
+  border: 1.5px solid var(--au-line);
+  border-radius: 1.05rem;
+  background: #fff;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.9) inset, 0 10px 22px -20px rgb(16 44 22 / 0.5);
+  transition:
+    border-color 0.25s,
+    box-shadow 0.25s,
+    background-color 0.25s;
+}
+.au .field:hover {
+  border-color: rgb(20 57 31 / 0.3);
+}
+.au .field:focus {
+  border-color: var(--au-forest);
+  box-shadow:
+    0 0 0 4px rgb(201 166 70 / 0.22),
+    0 14px 26px -20px rgb(16 44 22 / 0.6);
+}
+/* a number the browser filled in keeps the paper's colour instead of the browser's blue */
+.au .field:-webkit-autofill,
+.au .field:autofill {
+  -webkit-text-fill-color: var(--au-ink);
+  box-shadow: 0 0 0 100px #fffdf3 inset;
+}
+.au .field:-webkit-autofill:focus,
+.au .field:autofill:focus {
+  box-shadow:
+    0 0 0 100px #fffdf3 inset,
+    0 0 0 4px rgb(201 166 70 / 0.22);
+}
+.au .field[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+/* A field with its picture. The picture sits where the reader's line begins; the input is often a number
+   read left to right on a right-to-left page, so its padding is given by the WRAPPER's side, not its own. */
+.au-field {
+  position: relative;
+  display: block;
+}
+.au-field > img {
+  position: absolute;
+  inset-inline-start: 1rem;
+  top: 50%;
+  inline-size: 1.3rem;
+  block-size: 1.3rem;
+  object-fit: contain;
+  translate: 0 -50%;
+  opacity: 0.6;
+  pointer-events: none;
+  transition:
+    opacity 0.25s,
+    scale 0.35s var(--au-ease);
+}
+.au-field:focus-within > img {
+  opacity: 1;
+  scale: 1.14;
+}
+.au-field:dir(rtl) > .field {
+  padding-right: 3rem;
+}
+.au-field:dir(ltr) > .field {
+  padding-left: 3rem;
+}
+.au-code .field {
+  min-block-size: 4.25rem;
+  border-style: dashed;
+  background: var(--au-cream);
+  font-family: var(--font-stage), var(--font-sans);
+  letter-spacing: 0.42em;
+}
+
+.au .btn {
+  gap: 0.6em;
+  min-block-size: 3.25rem;
+  border-radius: 999px;
+  font-family: var(--font-stage), var(--font-sans);
+  font-weight: 700;
+  transition:
+    translate 0.3s var(--au-ease),
+    box-shadow 0.3s,
+    background-color 0.3s,
+    border-color 0.3s;
+}
+.au .btn:not(:disabled):hover {
+  translate: 0 -2px;
+}
+.au .btn:not(:disabled):active {
+  translate: 0 0;
+}
+.au .btn-primary {
+  position: relative;
+  overflow: hidden;
+  background: var(--au-ink);
+  color: #fff;
+  box-shadow:
+    0 18px 30px -16px rgb(12 40 20 / 0.85),
+    inset 0 1px 0 rgb(255 255 255 / 0.16);
+}
+.au .btn-primary:not(:disabled):hover {
+  background: var(--au-forest);
+}
+/* one pass of light across the main button when it is pointed at */
+.au .btn-primary::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -40%;
+  inline-size: 34%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.22), transparent);
+  translate: 0 0;
+  opacity: 0;
+}
+.au .btn-primary:not(:disabled):hover::after {
+  opacity: 1;
+  translate: 420% 0;
+  transition: translate 0.9s var(--au-ease);
+}
+.au .btn-primary:dir(rtl):not(:disabled):hover::after {
+  translate: -420% 0;
+}
+.au .btn-secondary {
+  border: 1.5px solid rgb(20 57 31 / 0.2);
+  background: rgb(255 255 255 / 0.9);
+  color: var(--au-ink);
+}
+.au .btn-secondary:not(:disabled):hover {
+  border-color: rgb(20 57 31 / 0.45);
+  background: #fff;
+}
+/* a button's picture: forest ink as drawn, turned to paper white on the dark button */
+.au-ico {
+  flex: none;
+  inline-size: 1.2em;
+  block-size: 1.2em;
+  object-fit: contain;
+}
+.au .btn-primary .au-ico {
+  filter: brightness(0) invert(1);
+}
+.au-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  margin-inline: auto;
+  padding-block: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--au-forest);
+  text-underline-offset: 4px;
+}
+.au-link:hover {
+  text-decoration: underline;
+}
+.au-link .au-ico {
+  transition: rotate 0.4s var(--au-ease);
+}
+.au-link:hover .au-ico {
+  rotate: -18deg;
+}
+
+/* A tick box is the check glyph itself: an empty ring until it is ticked. */
+.au input[type="checkbox"]:not(.sr-only) {
+  flex: none;
+  appearance: none;
+  inline-size: 1.45rem;
+  block-size: 1.45rem;
+  margin: 0;
+  border: 1.5px solid rgb(20 57 31 / 0.32);
+  border-radius: 50%;
+  background: #fff center / 0 no-repeat;
+  cursor: pointer;
+  transition:
+    background-size 0.3s var(--au-ease),
+    border-color 0.2s;
+}
+.au input[type="checkbox"]:not(.sr-only):checked {
+  border-color: transparent;
+  background-image: url("/auth/g-check.webp");
+  background-size: 100%;
+}
+.au input[type="checkbox"]:not(.sr-only):focus-visible {
+  outline: 3px solid rgb(201 166 70 / 0.55);
+  outline-offset: 2px;
+}
+.au .choice:has(input[type="checkbox"]:checked) input[type="checkbox"]:not(.sr-only) {
+  background-color: #fff;
+}
+
+.au .choice {
+  border: 1.5px solid var(--au-line);
+  border-radius: 1.05rem;
+  background: #fff;
+  box-shadow: 0 10px 22px -20px rgb(16 44 22 / 0.5);
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    translate 0.3s var(--au-ease),
+    box-shadow 0.3s;
+}
+.au .choice:hover {
+  border-color: rgb(20 57 31 / 0.4);
+  translate: 0 -2px;
+  box-shadow: 0 16px 26px -20px rgb(16 44 22 / 0.6);
+}
+.au .choice:has(input:checked) {
+  border-color: var(--au-ink);
+  background: var(--au-ink);
+  color: #fff;
+  box-shadow: 0 18px 28px -18px rgb(12 40 20 / 0.85);
+}
+.au .choice .au-ico {
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+  transition: filter 0.2s;
+}
+.au .choice:has(input:checked) .au-ico {
+  filter: brightness(0) invert(1);
+}
+.au .panel {
+  border: 1.5px solid var(--au-line);
+  border-radius: 1.25rem;
+  background: #fff;
+}
+.au-done {
+  max-inline-size: 44rem;
+  margin-inline: auto;
+}
+.au-done__medal {
+  flex: none;
+  inline-size: 4.25rem;
+  aspect-ratio: 1;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 10px rgb(16 44 22 / 0.25));
+  animation: au-pop 0.7s var(--au-ease) both;
+}
+
+@keyframes au-in {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+@keyframes au-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@keyframes au-pop {
+  from {
+    opacity: 0;
+    scale: 0.82;
+    rotate: -6deg;
+  }
+}
+@keyframes au-float {
+  50% {
+    translate: -50% calc(-50% - 9px);
+  }
+}
+@keyframes au-shadow {
+  50% {
+    scale: 0.86;
+    opacity: 0.75;
+  }
+}
+@keyframes au-bob {
+  50% {
+    translate: 0 -8px;
+    rotate: 5deg;
+  }
+}
+@keyframes au-breathe {
+  50% {
+    scale: 1.07;
+    opacity: 0.8;
+  }
+}
+@keyframes au-sway {
+  50% {
+    rotate: 3deg;
+  }
+}
+@keyframes au-sway-down {
+  50% {
+    rotate: 172deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .au *,
+  .au *::after {
+    animation: none !important;
+    transition: none !important;
+  }}
+
+/* =================================================================================================
+ * COMPACT (owner, 2026-12-11: «the most important thing is the compact … it doesn't take so much space,
+ * that's the first rule, the same for the login and the signup»)
+ *
+ * Written AFTER the rules above on purpose: the look is theirs, the density is this block's. A smaller
+ * panel, a narrower picture side, shorter fields and buttons, tighter heads — no min-height holding a
+ * panel taller than what is in it.
+ * ================================================================================================= */
+.au {
+  padding: clamp(0.5rem, 1.6vw, 1.25rem) clamp(0.75rem, 3vw, 2rem) clamp(1.5rem, 4vw, 3rem);
+}
+.au-shell {
+  max-inline-size: 56rem;
+  border-radius: clamp(1.25rem, 2.4vw, 2rem);
+}
+@media (width >= 62rem) {
+  .au-shell {
+    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1fr);
+    min-block-size: 0;
+  }
+  .au-art__pic {
+    inline-size: min(62%, 15rem);
+  }}
+@media (width < 62rem) {
+  .au-art,
+  .au-art__stage{
+    min-block-size: 7rem;
+  }}
+.au-card {
+  --au-pad: clamp(0.95rem, 2.4vw, 1.75rem);
+}
+.au-head {
+  gap: 0.75rem;
+  margin-block-end: 0.9rem;
+}
+.au-badge {
+  inline-size: clamp(2.9rem, 6.5vw, 3.6rem);
+}
+.au-title {
+  font-size: clamp(1.25rem, 2.5vw, 1.6rem);
+}
+.au-note {
+  margin-block-start: 0.2rem;
+  font-size: 0.85rem;
+  line-height: 1.65;
+}
+.au .label {
+  margin-block-end: 0.28rem;
+  font-size: 0.8rem;
+}
+.au .field {
+  min-block-size: 2.8rem;
+  padding-block: 0.45rem;
+  border-radius: 0.85rem;
+}
+.au-code .field {
+  min-block-size: 3.4rem;
+}
+.au .btn {
+  min-block-size: 2.8rem;
+}
+.au .choice {
+  min-block-size: 2.8rem;
+  padding-block: 0.5rem;
+  border-radius: 0.85rem;
+}
+.au .hint {
+  font-size: 0.76rem;
+}
+.au .error-text {
+  margin-block-start: 0.25rem;
+  font-size: 0.78rem;
+}
+
+/* =================================================================================================
+ * «عندك أرض أو ضيعة؟» — the land offer (/land)
+ * One panel: a head that is a single row, five small cards (two columns from a laptop up), choices as
+ * chips. The same paper, ink and motion as the two doors above.
+ * ================================================================================================= */
+.ld-shell {
+  position: relative;
+  isolation: isolate;
+  max-inline-size: 66rem;
+  margin-inline: auto;
+  padding: clamp(0.8rem, 2vw, 1.4rem);
+  overflow: clip;
+  border-radius: clamp(1.25rem, 2.4vw, 2rem);
+  background: linear-gradient(180deg, #fffdf7, var(--au-cream));
+  box-shadow:
+    0 50px 80px -56px rgb(16 44 22 / 0.55),
+    0 2px 0 rgb(255 255 255 / 0.9) inset,
+    0 0 0 1px rgb(20 57 31 / 0.07);
+  animation: au-in 0.7s var(--au-ease) both;
+}
+/* one olive branch, in from beyond the panel's top corner — where a plant would come from */
+.ld-shell::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -3.4rem;
+  left: -3.2rem;
+  inline-size: 10rem;
+  aspect-ratio: 480 / 580;
+  background: url("/grove/branch.webp") center / contain no-repeat;
+  rotate: 150deg;
+  opacity: 0.22;
+  pointer-events: none;
+}
+.ld-head {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-block-end: 0.85rem;
+}
+.ld-head__pic {
+  flex: none;
+  inline-size: clamp(3.9rem, 9vw, 5.5rem);
+  block-size: auto;
+  filter: drop-shadow(0 12px 10px rgb(16 44 22 / 0.24));
+  animation:
+    au-pop 0.6s var(--au-ease) both,
+    ld-float 6s ease-in-out 0.6s infinite;
+}
+.ld-head .au-note {
+  max-inline-size: 44rem;
+}
+.ld-alert,
+.ld-warn {
+  margin-block-end: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.ld-alert {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+.ld-warn {
+  background: rgb(201 166 70 / 0.18);
+  color: var(--au-ink);
+}
+.ld-grid,
+.ld-col {
+  display: grid;
+  gap: 0.65rem;
+  align-content: start;
+  min-inline-size: 0;
+}
+@media (width >= 60rem) {
+  .ld-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }}
+.ld-sec {
+  min-inline-size: 0;
+  padding: 0.7rem 0.85rem 0.85rem;
+  border-radius: 1.1rem;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--au-line);
+  animation: au-rise 0.5s var(--au-ease) both;
+}
+.ld-col > .ld-sec:nth-child(2) {
+  animation-delay: 70ms;
+}
+.ld-col > .ld-sec:nth-child(3) {
+  animation-delay: 140ms;
+}
+.ld-sec__head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-end: 0.6rem;
+  font-family: var(--font-stage), var(--font-display), var(--font-sans);
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+.ld-sec__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.8rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--au-ink);
+  color: #fff;
+}
+.ld-sec__mark .ico {
+  inline-size: 0.9rem;
+  block-size: 0.9rem;
+}
+.ld-sec__body {
+  display: grid;
+  gap: 0.6rem;
+  min-inline-size: 0;
+}
+.ld-sec__body > * {
+  min-inline-size: 0;
+}
+.ld-sec fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ld-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.55rem;
+}
+.ld-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  /* start, so a message under the field does not drag the control beside it down with it */
+  align-items: start;
+  gap: 0.55rem;
+}
+.ld-row > label.ld-chip {
+  /* a chip with no label of its own stands level with the field, under where a label would be */
+  margin-block-start: 1.55rem;
+}
+.au-land textarea.field {
+  min-block-size: 3.9rem;
+  resize: vertical;
+}
+.ld-chips,
+.ld-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.ld-seg {
+  flex-wrap: nowrap;
+}
+.ld-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 2.8rem;
+  padding-inline: 0.9rem;
+  border: 1.5px solid var(--au-line);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--au-ink);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    scale 0.2s var(--au-ease);
+}
+.ld-chips .ld-chip {
+  min-block-size: 2.4rem;
+}
+.ld-chip:hover {
+  border-color: rgb(20 57 31 / 0.4);
+}
+.ld-chip:active {
+  scale: 0.95;
+}
+.ld-chip .ico {
+  inline-size: 0.95rem;
+  block-size: 0.95rem;
+}
+.ld-chip:has(input:checked),
+.ld-chip--on {
+  border-color: var(--au-ink);
+  background: var(--au-ink);
+  color: #fff;
+}
+.ld-chip:has(input:focus-visible) {
+  outline: 3px solid rgb(201 166 70 / 0.6);
+  outline-offset: 2px;
+}
+.ld-chip--gold {
+  border-color: rgb(201 166 70 / 0.65);
+  background: rgb(201 166 70 / 0.16);
+}
+.ld-chip:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+.ld-chip__tick {
+  display: none !important;
+}
+.ld-chip:has(input:checked) .ld-chip__tick {
+  display: inline-block !important;
+  animation: au-pop 0.3s var(--au-ease) both;
+}
+.ld-located {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.7rem;
+  font-size: 0.8rem;
+  color: var(--au-muted);
+}
+.ld-located .ld-chip {
+  min-block-size: 2rem;
+  cursor: default;
+}
+.ld-textbtn {
+  font-weight: 700;
+  color: var(--au-forest);
+  text-underline-offset: 4px;
+}
+.ld-textbtn:hover {
+  text-decoration: underline;
+}
+.ld-drop {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.7rem;
+  border: 1.5px dashed rgb(20 57 31 / 0.28);
+  border-radius: 0.95rem;
+  background: var(--au-cream);
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+.ld-drop:hover {
+  border-color: var(--au-forest);
+  background: #fff;
+}
+:where(#files:focus-visible) + .ld-drop {
+  outline: 3px solid rgb(201 166 70 / 0.6);
+  outline-offset: 2px;
+}
+.ld-drop__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.3rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--au-gold);
+  color: var(--au-ink);
+  transition: translate 0.3s var(--au-ease);
+}
+.ld-drop:hover .ld-drop__mark {
+  translate: 0 -3px;
+}
+.ld-drop__mark .ico {
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+}
+.ld-drop b {
+  display: block;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+.ld-drop small {
+  display: block;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: var(--au-muted);
+}
+.ld-files {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.45rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ld-files li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.4rem 0.3rem 0.65rem;
+  border-radius: 0.7rem;
+  background: var(--au-cream);
+  font-size: 0.78rem;
+  color: var(--au-muted);
+  animation: au-rise 0.3s var(--au-ease) both;
+}
+.ld-files li > .ico {
+  flex: none;
+  inline-size: 0.9rem;
+  block-size: 0.9rem;
+  color: var(--au-forest);
+}
+.ld-files li > span:first-of-type {
+  color: var(--au-ink);
+  font-weight: 600;
+}
+.ld-files button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.7rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--color-danger);
+}
+.ld-files button:hover {
+  background: var(--color-danger-soft);
+}
+.ld-files button .ico {
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+}
+.ld-foot {
+  display: grid;
+  gap: 0.6rem;
+  margin-block-start: 0.75rem;
+}
+@media (width >= 48rem) {
+  .ld-foot {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1.25rem;
+  }}
+.ld-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.65;
+  cursor: pointer;
+}
+.ld-consent input {
+  margin-block-start: 0.1rem !important;
+}
+.ld-fine {
+  margin-block-start: 0.3rem;
+  font-size: 0.72rem;
+  line-height: 1.6;
+  color: var(--au-muted);
+}
+.ld-send .btn {
+  inline-size: 100%;
+  min-inline-size: 13rem;
+}
+.ld-send .ico {
+  transition: translate 0.4s var(--au-ease);
+}
+.ld-send .btn:not(:disabled):hover .ico {
+  translate: -3px -3px;
+}
+@media (width < 48rem) {
+  /* on a phone the send button rides above the tab bar, wherever the form is: the footer dissolves so
+     the button sticks along the whole form and not only while the consent is on screen */
+  .ld-foot {
+    display: contents;
+  }
+  .ld-foot__words {
+    margin-block: 0.75rem 0.6rem;
+  }
+  .ld-send {
+    position: sticky;
+    z-index: 5;
+    bottom: var(--tabbar-h);
+    margin-inline: calc(clamp(0.8rem, 2vw, 1.4rem) * -1);
+    margin-block-end: calc(clamp(0.8rem, 2vw, 1.4rem) * -1);
+    padding: 0.55rem clamp(0.8rem, 2vw, 1.4rem);
+    border-block-start: 1px solid var(--au-line);
+    background: rgb(255 253 247 / 0.95);
+    backdrop-filter: blur(10px);
+  }}
+.ld-done {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  max-inline-size: 30rem;
+  padding-block: 1.5rem;
+  text-align: center;
+}
+.ld-done .au-done__medal {
+  inline-size: 5.5rem;
+}
+.ld-done__ref {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.5rem 1.25rem;
+  border: 1.5px dashed rgb(20 57 31 / 0.25);
+  border-radius: 1rem;
+  background: #fff;
+}
+.ld-done__ref span {
+  font-size: 0.74rem;
+  color: var(--au-muted);
+}
+.ld-done__ref b {
+  font-family: var(--font-stage), var(--font-sans);
+  font-size: 1.5rem;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes ld-float {
+  50% {
+    translate: 0 -5px;
+  }
+}
+
+/* =================================================================================================
+ * THE SIGN-IN, ON ONE SCREEN (owner, 2026-12-11: «i want a more compact design … i don't like the
+ * scrolling, it's not necessary, super compact per screen»)
+ *
+ * The whole door — picture, title, fields, buttons — inside the window under the header, on a laptop
+ * and on a phone. Every vertical measure here is taken from the WINDOW's height (svh), between a floor
+ * and a ceiling: the screen is roomy where there is room and tight where there is not, and nothing is
+ * cut. A field's note rides on its label's line; the answers float (float-alert.tsx) and open no gap.
+ * Scoped to `.au-login`: the request form is a long read and keeps its own measures.
+ * ================================================================================================= */
+.au-login {
+  --au-v: clamp(0.5rem, 1.65svh, 1.05rem); /* the air between two rows */
+  --au-fh: clamp(2.7rem, 6.2svh, 3.15rem); /* a field's and a button's height */
+  padding-block: clamp(0.4rem, 1.4svh, 1.5rem) clamp(0.75rem, 2.4svh, 2.5rem);
+}
+.au-login .au-shell {
+  max-inline-size: 62rem;
+}
+@media (width >= 62rem) {
+  .au-login .au-shell {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+    min-block-size: min(35rem, calc(100svh - 10rem));
+  }}
+.au-login .au-card {
+  padding: clamp(0.8rem, 2.6svh, 2.4rem) clamp(1.1rem, 3.4vw, 2.75rem);
+}
+.au-login .au-head {
+  gap: 0.85rem;
+  margin-block-end: calc(var(--au-v) * 1.3);
+}
+.au-login .au-badge {
+  inline-size: clamp(2.9rem, 7.4svh, 4.1rem);
+}
+.au-login .au-title {
+  font-size: clamp(1.15rem, min(3.7svh, 5.6vw), 1.85rem);
+  line-height: 1.2;
+}
+.au-login .au-note {
+  margin-block-start: 0.2rem;
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
+.au-form {
+  display: grid;
+  gap: var(--au-v);
+}
+.au-login .field,
+.au-login .btn {
+  min-block-size: var(--au-fh);
+}
+.au-login .au-code .field {
+  min-block-size: calc(var(--au-fh) + 0.7rem);
+}
+/* a label, and on the same line — at its far end — the field's note */
+.au-labelrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  margin-block-end: 0.3rem;
+}
+.au .au-labelrow .label {
+  margin: 0;
+}
+.au-hint {
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--au-muted);
+}
+/* «تذكّر هذا الجهاز» and «نسيت كلمة السرّ؟», one at each end of a line */
+.au-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.au-remember {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-inline-size: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.au-link--end {
+  flex: none;
+  margin-inline: 0;
+  padding-block: 0.25rem;
+}
+/* a second button: the same shape, a size down — and its words on one line in the longer languages */
+.au .au-sub {
+  min-block-size: calc(var(--au-fh) - 0.3rem);
+  padding-inline: 0.9rem;
+  font-size: clamp(0.8rem, 3.5vw, 0.93rem);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.au-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.5rem;
+}
+.au-links .au-link {
+  margin: 0;
+}
+/* the two new passwords, side by side where there is room */
+.au-pair {
+  display: grid;
+  gap: var(--au-v) 0.75rem;
+}
+@media (width >= 30rem) {
+  .au-pair {
+    grid-template-columns: 1fr 1fr;
+  }
+  .au-pair__note {
+    grid-column: 1 / -1;
+    margin-block-start: calc(var(--au-v) * -0.55);
+  }}
+.au-help {
+  font-size: 0.8rem;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--au-muted);
+}
+.au-out {
+  display: flex;
+  justify-content: center;
+  margin-block-start: 0.25rem;
+}
+.au-login .au-card > :last-child:not(form) {
+  margin-block-start: var(--au-v);
+}
+
+/* The picture side keeps its proportions as the window gets shorter. The tree is taller than it is wide and
+   stands on a shadow drawn into its own file, so the panel's separate ground is not drawn under it. */
+.au-login .au-art__pic {
+  inline-size: min(78%, 21rem, 50svh);
+  top: 50%;
+}
+.au-login .au-art__halo {
+  inline-size: min(94%, 26rem, 58svh);
+  top: 46%;
+}
+.au-login .au-art__ground {
+  display: none;
+}
+@media (width < 62rem) {
+  /* On a phone the picture is a band above the paper, and the three glyphs would crowd it. The door must
+     also end ABOVE the tab bar and the two round buttons that float over the foot of every phone screen,
+     so the paper is drawn a size down. */
+  .au-login .au-art,
+  .au-login .au-art__stage {
+    min-block-size: clamp(3.75rem, 9.5svh, 6rem);
+  }
+  .au-login .au-art__pic {
+    inline-size: auto;
+    block-size: 90%;
+  }
+  .au-login .au-art__chip {
+    display: none;
+  }
+  .au-login {
+    --au-v: clamp(0.45rem, 1.3svh, 0.8rem);
+    --au-fh: clamp(2.65rem, 5.6svh, 3rem);
+  }
+  .au-login .au-card {
+    padding: clamp(0.8rem, 2svh, 1.25rem) clamp(1rem, 4.4vw, 1.5rem);
+  }
+  .au-login .au-note {
+    font-size: 0.8rem;
+    line-height: 1.55;
+  }
+  .au-login .au-hint {
+    font-size: 0.72rem;
+  }
+  /* The language is chosen in the header, which phones now carry on this screen too: a second chooser at
+     the foot of the paper would be the one thing pushing the buttons under the tab bar. */
+  .au-login .au-card > section:last-child {
+    display: none;
+  }}
+@media (width < 62rem) and (height < 48rem) {
+  /* a short phone: the paper alone, so the buttons stay on the screen */
+  .au-login .au-art {
+    display: none;
+  }}

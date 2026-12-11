@@ -4,6 +4,7 @@ import { ActionForm } from "@/components/admin/action-form";
 import { requireStaff, ROLE_LABELS } from "@/lib/auth";
 
 import { changePassword } from "./actions";
+import { PasswordField } from "@/components/site/password-field";
 
 export const metadata: Metadata = { title: "كلمة السر" };
 
@@ -23,16 +24,16 @@ export default async function AccountPage() {
         <ActionForm action={changePassword} submitLabel="تغيير كلمة السر" className="space-y-4">
           <label className="block space-y-1.5">
             <span className="text-sm font-semibold">كلمة السر الحالية</span>
-            <input name="current" type="password" required autoComplete="current-password" dir="ltr" className="field text-left" />
+            <PasswordField name="current" required autoComplete="current-password" showLabel="أظهر كلمة السر" hideLabel="أخفِ كلمة السر" />
           </label>
           <label className="block space-y-1.5">
             <span className="text-sm font-semibold">كلمة السر الجديدة</span>
-            <input name="next" type="password" required minLength={10} autoComplete="new-password" dir="ltr" className="field text-left" />
+            <PasswordField name="next" required minLength={10} autoComplete="new-password" showLabel="أظهر كلمة السر" hideLabel="أخفِ كلمة السر" />
             <span className="hint block">10 أحرف على الأقل.</span>
           </label>
           <label className="block space-y-1.5">
             <span className="text-sm font-semibold">تأكيد كلمة السر الجديدة</span>
-            <input name="confirm" type="password" required minLength={10} autoComplete="new-password" dir="ltr" className="field text-left" />
+            <PasswordField name="confirm" required minLength={10} autoComplete="new-password" showLabel="أظهر كلمة السر" hideLabel="أخفِ كلمة السر" />
           </label>
         </ActionForm>
       </section>

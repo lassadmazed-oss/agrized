@@ -44,7 +44,8 @@ export async function saveNotice(_previous: ActionResult, formData: FormData): P
       image: field("image"),
       audience: field("audience") || "everyone",
       after_days: field("after_days") || null,
-      pop: formData.get("pop") === "on",
+      // No notice pops up on the site any more (2026-12-11); the column stays, and every save leaves it off.
+      pop: false,
     },
   });
   if (error) return refuse(error.message);

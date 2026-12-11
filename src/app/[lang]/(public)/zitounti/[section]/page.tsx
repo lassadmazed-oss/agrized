@@ -31,6 +31,7 @@ import {
 } from "@/lib/zitounti";
 
 import { ClientLoginPanel, ZitountiSectionBody } from "../sections";
+import { Icon } from "@/components/site/icon";
 
 export const dynamic = "force-dynamic";
 
@@ -73,9 +74,7 @@ function SectionShell({
         href="/zitounti"
         className="inline-flex items-center gap-1 text-sm font-semibold text-forest hover:underline"
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current stroke-2 ltr:-scale-x-100">
-          <path d="M9.5 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Icon name="chevron" className="size-3.5 -rotate-90 ltr:rotate-90" />
         {backLabel}
       </Link>
 

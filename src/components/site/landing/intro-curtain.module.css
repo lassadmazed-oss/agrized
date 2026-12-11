@@ -1,0 +1,181 @@
+/*
+ * The home page's one-time entrance. intro-curtain.tsx says when it plays and why it plays once; this file
+ * is what it looks like.
+ *
+ * Three beats: the mark arrives (0–0.9s), the page loads behind it (a thread of gold circling the tree and
+ * a hairline that shimmers — both loop, so a slow connection waits on something alive), and the curtain
+ * opens (0.95s): the mark lifts toward the reader while the paper clears from the tree outward.
+ *
+ * THE OPENING IS A MASK, NOT A MOVE. A hole with a soft edge grows from the tree until it is larger than the
+ * window; the page is revealed in place, as if the paper thinned. `--agz-hole` is a registered length, which
+ * is what lets a gradient's stop be animated. A browser without @property cannot animate it — there the same
+ * keyframes still fade the curtain out over their last third, so it opens anyway, only plainer.
+ */
+@property --agz-hole {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(60% 42% at 50% 44%, rgb(255 253 244 / 0.95) 0%, rgb(255 253 244 / 0) 100%),
+    radial-gradient(120% 90% at 50% 40%, #fbf8ee 0%, var(--color-paper, #f7f5ee) 55%, #ece5cf 100%);
+  touch-action: none;
+  /* If nothing ever tells it to open, it leaves by itself: the page is never held hostage by its entrance. */
+  animation: agz-failsafe 0.4s 7s ease-out forwards;
+}
+
+.curtain[data-phase="open"] {
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(circle at 50% 44%, transparent var(--agz-hole), #000 calc(var(--agz-hole) + 4rem));
+  mask-image: radial-gradient(circle at 50% 44%, transparent var(--agz-hole), #000 calc(var(--agz-hole) + 4rem));
+  animation: agz-iris 0.95s cubic-bezier(0.62, 0, 0.2, 1) forwards;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-block-end: 6vh;
+}
+
+.curtain[data-phase="open"] .stack {
+  animation: agz-leave 0.42s cubic-bezier(0.5, 0, 0.9, 0.4) forwards;
+}
+
+/* ---- the mark ---- */
+.emblem {
+  position: relative;
+  inline-size: clamp(6rem, 22vw, 7.5rem);
+  aspect-ratio: 1;
+}
+
+/* The tree GROWS: from its foot, taller before it is wider, a little past its size and back. */
+.mark {
+  position: absolute;
+  inset: 6%;
+  background: url("/landing/intro-emblem.5a9f87.webp") center / contain no-repeat;
+  transform-origin: 50% 94%;
+  animation: agz-grow 0.95s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+/* A warm light behind it, breathing. */
+.halo {
+  position: absolute;
+  inset: -55%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(226 196 110 / 0.34), rgb(226 196 110 / 0.1) 55%, rgb(226 196 110 / 0) 100%);
+  animation:
+    agz-fade 0.9s ease-out both,
+    agz-breathe 2.8s 0.9s ease-in-out infinite;
+}
+
+/* The thread of gold that circles the tree: a comet on a hairline ring — the page loading. */
+.thread {
+  position: absolute;
+  inset: -20%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgb(201 165 74 / 0.14) 0turn, rgb(201 165 74 / 0.14) 0.5turn, rgb(201 165 74 / 0.55) 0.82turn, #e8c868 0.97turn, #fff3c4 1turn);
+  -webkit-mask-image: radial-gradient(closest-side, transparent calc(100% - 2.6px), #000 calc(100% - 1.8px), #000 calc(100% - 0.6px), transparent 100%);
+  mask-image: radial-gradient(closest-side, transparent calc(100% - 2.6px), #000 calc(100% - 1.8px), #000 calc(100% - 0.6px), transparent 100%);
+  animation:
+    agz-fade 0.6s 0.35s ease-out both,
+    agz-spin 1.35s linear infinite;
+}
+
+/* ---- the words ---- */
+.name {
+  margin-block-start: 1.9rem;
+  font-size: clamp(2.1rem, 8vw, 2.7rem);
+  animation: agz-up 0.75s 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.tagline {
+  margin-block-start: 0.55rem;
+  color: rgb(60 66 50 / 0.82);
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+  animation: agz-up 0.75s 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* ---- the hairline ---- */
+.bar {
+  position: relative;
+  display: block;
+  inline-size: 7.5rem;
+  block-size: 2px;
+  margin-block-start: 1.6rem;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgb(26 60 32 / 0.1);
+  animation: agz-fade 0.6s 0.55s ease-out both;
+}
+
+.bar > i {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  inline-size: 45%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgb(201 165 74 / 0), #c9a54a 45%, #1f4a2a 100%);
+  animation: agz-run 1.25s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+}
+
+@keyframes agz-grow {
+  0% { opacity: 0; transform: scale(0.5, 0.2); filter: blur(6px); }
+  55% { opacity: 1; transform: scale(1.03, 1.07); filter: blur(0); }
+  100% { opacity: 1; transform: scale(1); filter: blur(0); }
+}
+@keyframes agz-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes agz-breathe {
+  0%, 100% { scale: 1; opacity: 1; }
+  50% { scale: 1.12; opacity: 0.75; }
+}
+@keyframes agz-spin {
+  to { rotate: 1turn; }
+}
+@keyframes agz-up {
+  from { opacity: 0; translate: 0 0.9rem; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes agz-run {
+  0% { translate: -110% 0; }
+  100% { translate: 240% 0; }
+}
+@keyframes agz-leave {
+  to { opacity: 0; scale: 1.14; filter: blur(5px); }
+}
+@keyframes agz-iris {
+  0% { --agz-hole: 0px; opacity: 1; }
+  68% { opacity: 1; }
+  100% { --agz-hole: 150vmax; opacity: 0; }
+}
+@keyframes agz-failsafe {
+  to { opacity: 0; visibility: hidden; }
+}
+
+/* Nobody is there to open it; nobody asked to watch it. */
+@media (scripting: none) {
+  .curtain {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .curtain {
+    display: none;
+  }
+}
+@media print {
+  .curtain {
+    display: none;
+  }
+}

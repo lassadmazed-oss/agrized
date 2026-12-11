@@ -1,6 +1,7 @@
 import "server-only";
 
 import { unstable_cache } from "next/cache";
+import { cache } from "react";
 
 import { siteFormat, type FormatUnits, type SiteFormat } from "@/lib/format";
 import { DEFAULT_LOCALE, LOCALE_DIR, type Locale } from "@/lib/i18n/locales";
@@ -267,8 +268,16 @@ export type MediaSlot = PublicConfig["media"][string];
  * language to read another one (the Back Office reads Arabic by default, having no `[lang]`).
  */
 export async function getPublicConfig(locale?: Locale): Promise<PublicConfig> {
-  return loadPublicConfig(locale ?? (await currentLocale()));
+  return loadForRequest(locale ?? (await currentLocale()));
 }
+
+/**
+ * One read per request and per language. `unstable_cache` already keeps the answer across requests, but
+ * every call still fetches the entry and parses it — about 200 KB of JSON — and one page asks several
+ * times: the layout, the page, and each helper that takes no config of its own. React's `cache` hands
+ * the later callers the object the first one parsed.
+ */
+const loadForRequest = cache((locale: Locale) => loadPublicConfig(locale));
 
 export function settingText(config: PublicConfig, key: string, fallback = ""): string {
   const value = config.settings[key];

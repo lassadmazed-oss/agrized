@@ -5,6 +5,7 @@ import type { SiteFormat } from "@/lib/format";
 import { INTL_NUMBER, type Locale } from "@/lib/i18n/locales";
 import { formatMessage } from "@/lib/i18n/message";
 import type { MillionProgress } from "@/lib/million";
+import { Icon, type IconName } from "@/components/site/icon";
 
 type TileKey = "requested" | "reserved" | "contracted" | "planted" | "participants" | "projects";
 type TileCopy = { label: string; hint: string };
@@ -343,59 +344,14 @@ export function MillionCounter({ progress, copy, photo }: MillionCounterProps) {
 
 /**
  * The stage marks: a hand raised (asked for), a bookmark (held), a signed page (contracted), a seedling in
- * the ground (planted), and a leaf for any stage the counter grows later. Inline SVG in currentColor,
- * aria-hidden, chosen by stage key — the icon never decides whether its tile renders, because the Back
+ * the ground (planted), people (who took part), and a leaf for any stage the counter grows later. The
+ * site's own icon files, chosen by stage key — the icon never decides whether its tile renders, because the Back
  * Office can add a stage this file has never heard of.
  */
 function TileGlyph({ name }: { name: TileKey }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="size-7"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {name === "requested" ? (
-        <>
-          <circle cx="9.2" cy="7.6" r="3.2" />
-          <path d="M3 20.4c0-3.4 2.8-5.6 6.2-5.6s6.2 2.2 6.2 5.6" />
-          <path d="M16.2 4.9a3.2 3.2 0 0 1 0 5.6M17.8 15.1c2.1.8 3.2 2.6 3.2 5.3" />
-        </>
-      ) : null}
-      {name === "reserved" ? (
-        <>
-          <path d="M6.4 3.4h11.2a1 1 0 0 1 1 1v16.2L12 17.2l-6.6 3.4V4.4a1 1 0 0 1 1-1Z" />
-          <path d="M9.4 8.6h5.2" />
-        </>
-      ) : null}
-      {name === "contracted" ? (
-        <>
-          <path d="M6.6 2.6h6.6l4.8 4.8v13.5a.5.5 0 0 1-.5.5H6.6a.5.5 0 0 1-.5-.5V3.1a.5.5 0 0 1 .5-.5Z" />
-          <path d="M13.2 2.6v4.8H18" />
-          <path d="M9.2 15.2l2.2 2.2 3.6-3.8" />
-        </>
-      ) : null}
-      {name === "planted" ? (
-        <>
-          <path d="M12 21v-7.4" />
-          <path d="M12 13.6c0-3 2.3-5.2 5.4-5.2 0 3-2.3 5.2-5.4 5.2Z" />
-          <path d="M12 16.2c0-2.6-1.9-4.5-4.6-4.5 0 2.6 1.9 4.5 4.6 4.5Z" />
-          <path d="M4.6 21h14.8" />
-        </>
-      ) : null}
-      {name === "participants" || name === "projects" ? (
-        <>
-          <path d="M20.6 3.8c-7.6 0-12.4 2.8-14.3 7-1 2.2-.8 4.4.3 6.1" />
-          <path d="M20.6 3.8c0 7.6-2.8 12.4-7 14.3-2.2 1-4.4.8-6.1-.3" />
-          <path d="M3.6 20.8 7.5 17" />
-        </>
-      ) : null}
-    </svg>
-  );
+  const icon: IconName =
+    name === "requested" ? "hand" : name === "reserved" ? "bookmark" : name === "contracted" ? "contract" : name === "planted" ? "seedling" : name === "participants" ? "people" : "leaf";
+  return <Icon name={icon} className="size-7" />;
 }
 
 /**
@@ -404,16 +360,7 @@ function TileGlyph({ name }: { name: TileKey }) {
  * sentence rather than a flex row.
  */
 function SectionLeaf({ className = "" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={`inline-block size-6 shrink-0 align-[-0.12em] sm:size-7 ${className}`.trim()}
-      fill="currentColor"
-      aria-hidden="true"
-    >
-      <path d="M21 3c-7.7 0-12.8 2.9-14.7 7.3-1 2.3-.8 4.6.3 6.3l-2.9 2.9a1 1 0 1 0 1.4 1.4l2.9-2.9c1.7 1.1 4 1.3 6.3.3C18.7 16.4 21.6 11.3 21.6 3.6A.6.6 0 0 0 21 3Z" />
-    </svg>
-  );
+  return <Icon name="leaf" className={`size-6 shrink-0 align-[-0.12em] sm:size-7 ${className}`.trim()} />;
 }
 
 /**
@@ -435,7 +382,7 @@ function emphasize(text: string, figureText: string, node: ReactNode): ReactNode
  * Says «أقل من 0.1%» rather than rounding a real 0.03% up to a friendlier number. The percent is written the
  * way the page's language writes one — «12.5%» on the Arabic site as before, «12,5 %» in French.
  */
-function formatShare(share: number, below: string, locale: Locale): string {
+export function formatShare(share: number, below: string, locale: Locale): string {
   const percent = share * 100;
   const write = (value: number, digits: number) =>
     new Intl.NumberFormat(INTL_NUMBER[locale], { style: "percent", maximumFractionDigits: digits }).format(value);

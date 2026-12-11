@@ -2,6 +2,7 @@ import Link from "@/components/site/link";
 import { SitePhoto } from "@/components/site/site-photo";
 import { abroadPhotoSlot } from "@/lib/abroad";
 import { flagState, t, type PublicConfig } from "@/lib/config";
+import { Icon } from "@/components/site/icon";
 
 /**
  * «عايش برّا تونس؟» — the home page's invitation to /abroad (0130). A server component: one card, three words of
@@ -18,10 +19,7 @@ export function AbroadBand({ config }: { config: PublicConfig }) {
       >
         <div className="relative z-1 p-5 sm:p-8">
           <p className="inline-flex items-center gap-2 rounded-full bg-paper/12 px-3 py-1 text-caption font-semibold text-gold-bright">
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3Z" />
-            </svg>
+            <Icon name="globe" className="size-4" />
             {t(config, "ui.abroad.eyebrow")}
           </p>
           <h2 className="mt-3 font-display text-3xl font-bold leading-tight sm:text-4xl">{t(config, "ui.abroad.home_title")}</h2>

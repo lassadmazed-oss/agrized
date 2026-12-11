@@ -33,6 +33,7 @@ import { AnswerText } from "./answer-text";
 const BUBBLE = 56; // px, matches size-14
 
 import type { AssistantOfferCard } from "@/lib/assistant";
+import { Icon } from "@/components/site/icon";
 
 type Message = {
   role: "user" | "assistant";
@@ -247,9 +248,7 @@ export function AssistantBubble({ copy }: { copy: AssistantCopy }) {
               aria-label={copy.send}
               className="grid size-10 flex-none place-items-center rounded-full bg-forest text-surface disabled:opacity-40"
             >
-              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M20 12 4 5l3 7-3 7z" strokeLinejoin="round" />
-              </svg>
+              <Icon name="plane" className="size-5" />
             </button>
           </form>
         </div>
@@ -265,6 +264,8 @@ export function AssistantBubble({ copy }: { copy: AssistantCopy }) {
       <button
         ref={bubble}
         type="button"
+        // A one-screen form (app/deck.css) hides the floating circles on a phone: they stand on its bar.
+        data-floater=""
         onClick={() => setOpen((value) => !value)}
         aria-label={open ? copy.close : copy.title}
         aria-expanded={open}
@@ -375,20 +376,10 @@ function Dot({ delay }: { delay: string }) {
 }
 
 function CloseMark() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-      <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
-    </svg>
-  );
+  return <Icon name="close" className="size-4" />;
 }
 
-/** The olive sprig from the logo, drawn rather than loaded: it sits on a 56px circle. */
+/** The leaf from the site's icon set: it sits on a 56px circle. */
 function LeafMark() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-      <path d="M12 21V11" strokeLinecap="round" />
-      <path d="M12 12c0-3.3 2.4-6 6-6.6.5 3.7-1.8 7-6 7.2z" strokeLinejoin="round" />
-      <path d="M12 16c-3 0-5.4-2.1-6-5 3.3-.4 5.8 1.6 6 4.6z" strokeLinejoin="round" />
-    </svg>
-  );
+  return <Icon name="leaf" className="size-6" />;
 }

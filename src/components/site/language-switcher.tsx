@@ -5,6 +5,7 @@ import type { MouseEvent as ReactMouseEvent } from "react";
 
 import { rememberLanguage } from "@/app/[lang]/(public)/language-actions";
 import { ChoicePanel, useChoicePanel } from "@/components/site/choice-panel";
+import { Icon } from "@/components/site/icon";
 import { useLocale, useT } from "@/lib/i18n/client";
 import { LOCALE_COOKIE, LOCALE_DIR, localePath, splitLocale, type Locale } from "@/lib/i18n/locales";
 
@@ -116,7 +117,7 @@ export function LanguageSwitcher({
         className={`flex w-full items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-start shadow-[0_1px_2px_rgb(27_42_31/0.05)] transition-colors hover:border-forest/25 ${className}`.trim()}
       >
         <span className="grid size-10 flex-none place-items-center rounded-full bg-leaf-soft text-forest">
-          <GlobeMark className="size-5" />
+          <Icon name="globe" className="size-5" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-caption text-muted">{t("ui.common.language")}</span>
@@ -124,7 +125,7 @@ export function LanguageSwitcher({
             {current.name}
           </span>
         </span>
-        <ChevronMark open={panel !== null} className="size-4 text-muted" />
+        <Icon name="chevron" className={`size-3 text-muted transition-transform duration-300 ${panel !== null ? "rotate-180" : ""}`} />
       </button>
     ) : (
       <button
@@ -133,18 +134,18 @@ export function LanguageSwitcher({
         title={t("ui.common.choose_language")}
         className={`inline-flex h-10 items-center gap-1.5 rounded-xl border border-line bg-surface ps-2.5 pe-3 text-forest shadow-[0_1px_2px_rgb(27_42_31/0.05)] transition-colors hover:border-forest/25 hover:bg-leaf-soft aria-expanded:border-forest/30 aria-expanded:bg-leaf-soft md:h-12 md:rounded-[1.25rem] md:ps-3 md:pe-3.5 lg:h-14 ${className}`.trim()}
       >
-        <GlobeMark className="size-[1.125rem] lg:size-5" />
+        <Icon name="globe" className="size-[1.125rem] lg:size-5" />
         <span aria-hidden="true" className="text-[0.8125rem] font-bold 2xl:hidden" lang="en">
           {current.code.toUpperCase()}
         </span>
         <span aria-hidden="true" className="hidden text-sm font-semibold 2xl:inline" lang={current.code}>
           {current.name}
         </span>
-        <ChevronMark open={panel !== null} className="size-3.5 opacity-70" />
+        <Icon name="chevron" className={`size-2.5 opacity-70 transition-transform duration-300 ${panel !== null ? "rotate-180" : ""}`} />
       </button>
     );
 
-  const rows = (kind: "sheet" | "dropdown") =>
+  const rows = () =>
     choices.map((choice) => {
       const isCurrent = choice.code === locale;
       return (
@@ -154,25 +155,19 @@ export function LanguageSwitcher({
           hrefLang={choice.code}
           aria-current={isCurrent ? "true" : undefined}
           onClick={(event) => void choose(event, choice.code)}
-          className={`flex items-center gap-3 rounded-xl px-3 outline-none transition-colors hover:bg-paper focus-visible:ring-2 focus-visible:ring-forest/40 aria-[current]:bg-leaf-soft ${
-            kind === "sheet" ? "min-h-14" : "min-h-11"
-          }`}
+          className="pp-row"
         >
-          <span
-            aria-hidden="true"
-            lang="en"
-            className="grid size-8 flex-none place-items-center rounded-lg bg-paper text-[0.6875rem] font-bold text-forest ring-1 ring-inset ring-line"
-          >
+          <span aria-hidden="true" lang="en" className="pp-mark">
             {choice.code.toUpperCase()}
           </span>
           {/* The row keeps the list's own direction, so every name starts on the same edge; the name itself is
               an isolated run in its own direction, so «العربية» reads right to left inside a French list. */}
-          <span className={`flex-1 text-start ${kind === "sheet" ? "text-base" : "text-sm"} ${isCurrent ? "font-semibold text-forest" : "text-ink"}`}>
+          <span className="pp-row__label">
             <span lang={choice.code} dir={LOCALE_DIR[choice.code]}>
               {choice.name}
             </span>
           </span>
-          {isCurrent ? <CheckMark className="size-5 flex-none text-forest" /> : null}
+          {isCurrent ? <Icon name="check" className="pp-row__check" /> : null}
         </a>
       );
     });
@@ -185,7 +180,8 @@ export function LanguageSwitcher({
       titleId={titleId}
       title={t("ui.common.choose_language")}
       dropdownTitle={t("ui.common.language")}
-      icon={<GlobeMark className="size-5" />}
+      // eslint-disable-next-line @next/next/no-img-element -- a small local picture, already sized
+      icon={<img src="/icons/i-globe.webp" alt="" />}
       closeLabel={t("ui.common.close")}
       onClose={close}
     >
@@ -205,54 +201,3 @@ export function LanguageSwitcher({
 function writeLocaleCookie(code: Locale) {
   document.cookie = `${LOCALE_COOKIE}=${code}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
 }
-
-function GlobeMark({ className = "size-5" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      focusable="false"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="12" r="8.75" />
-      <path d="M3.5 12h17" />
-      <path d="M12 3.25c2.4 2.5 3.6 5.4 3.6 8.75s-1.2 6.25-3.6 8.75c-2.4-2.5-3.6-5.4-3.6-8.75S9.6 5.75 12 3.25Z" />
-    </svg>
-  );
-}
-
-function ChevronMark({ open, className = "size-3.5" }: { open: boolean; className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      aria-hidden="true"
-      focusable="false"
-      className={`${className} transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="m4 6 4 4 4-4" />
-    </svg>
-  );
-}
-
-function CheckMark({ className = "size-5" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false" className={className} fill="currentColor">
-      <path
-        fillRule="evenodd"
-        d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.7-9.3a1 1 0 0 0-1.4-1.4L9 10.6 7.7 9.3a1 1 0 0 0-1.4 1.4l2 2a1 1 0 0 0 1.4 0l4-4Z"
-        clipRule="evenodd"
-      />
-    </svg>
-  );
-}
-

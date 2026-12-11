@@ -19,6 +19,7 @@ import { FormField } from "@/components/ui";
 
 import { archivePartner, savePartner } from "../actions";
 import type { NamedGovernorate, NamedOption, Partner } from "../legal-model";
+import { PhoneField } from "@/components/site/phone-field";
 
 export function PartnerForm({
   partner,
@@ -72,15 +73,7 @@ export function PartnerForm({
           </select>
         </FormField>
         <FormField label="الهاتف" id={`p-phone-${id}`} hint="مثال: 98 123 456">
-          <input
-            id={`p-phone-${id}`}
-            name="phone_e164"
-            type="tel"
-            dir="ltr"
-            maxLength={20}
-            defaultValue={partner?.phone ?? ""}
-            className="field"
-          />
+          <PhoneField id={`p-phone-${id}`} name="phone_e164" className="field" defaultValue={partner?.phone ?? ""} />
         </FormField>
         <FormField label="البريد الإلكتروني" id={`p-email-${id}`}>
           <input

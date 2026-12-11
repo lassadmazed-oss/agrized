@@ -109,11 +109,18 @@ export default async function OffersPage({ searchParams }: PageProps<"/admin/pro
 
   // What each offer carries decides its remove button: «حذف» for an untouched offer, «أرشفة» for one with
   // requests, reservations, contracts, payments or visits (public.staff_offer_history, 0120).
+  //
+  // Read TOGETHER with the stock (2026-12-11, owner: «the admin is super slow»): the two need only the list of
+  // offers, and awaiting one after the other was a second crossing of the network for nothing.
   const history = new Map<string, Record<string, number>>();
-  if (canWrite && rows.length > 0) {
-    const { data } = await supabase.rpc("staff_offer_history", { p_projects: rows.map((project) => project.id) });
-    for (const row of data ?? []) history.set(row.project_id, (row.history ?? {}) as Record<string, number>);
-  }
+  const [historyRead, stocks] = await Promise.all([
+    canWrite && rows.length > 0 ? supabase.rpc("staff_offer_history", { p_projects: rows.map((project) => project.id) }) : null,
+    offerStocks(
+      supabase,
+      rows.map((project) => project.id),
+    ),
+  ]);
+  for (const row of historyRead?.data ?? []) history.set(row.project_id, (row.history ?? {}) as Record<string, number>);
   const removeMode = (project: { id: string; status: string }): OfferRemoveMode | null => {
     if (!canWrite) return null;
     if (project.status === "archived") return "restore";
@@ -142,10 +149,6 @@ export default async function OffersPage({ searchParams }: PageProps<"/admin/pro
     return canDelete ? null : "الحذف للمدير العام وحده.";
   };
 
-  const stocks = await offerStocks(
-    supabase,
-    rows.map((project) => project.id),
-  );
   const totals = totalStock(stocks.values());
 
   // The codes are worth a round trip only where trees exist; an offer with none has a sentence, not a range.

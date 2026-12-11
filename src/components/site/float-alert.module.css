@@ -1,0 +1,215 @@
+/*
+ * The floating answer: one solid card at the top of the window, in the colour of what it says — red for a
+ * refusal, forest for good news, gold for a word of caution.
+ *
+ * It was cream paper with a small coloured mark (the site's popups), and it read as part of the page: the
+ * owner asked for «better popup design, cleaner … more visible» (2026-12-11). Now the whole card carries the
+ * tone, so it is seen before it is read; a white disc holds the mark, a ring of light leaves it once as it
+ * lands. It is `position: fixed` over the header and moves nothing on the page; transforms and opacity only.
+ */
+.card {
+  --fa-a: #c9362c;
+  --fa-b: #a3221a;
+  --fa-ink: #fff;
+  --fa-mark: #b3261e;
+  --fa-glow: 163 34 26;
+  position: fixed;
+  /* From the window's top edge, OVER the header — the way a phone's own notices arrive. Under the header it
+     would lie across the page's title; here the only thing it covers, for the few seconds it stays, is the
+     menu. */
+  z-index: 300;
+  inset-block-start: calc(env(safe-area-inset-top, 0px) + clamp(0.6rem, 1.4vw, 1.1rem));
+  inset-inline: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.7rem;
+  inline-size: min(30rem, calc(100vw - 1.5rem));
+  margin-inline: auto;
+  padding: 0.6rem 0.6rem 0.6rem 0.7rem;
+  overflow: clip;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: 1.25rem;
+  background: linear-gradient(180deg, var(--fa-a), var(--fa-b));
+  box-shadow:
+    0 30px 46px -22px rgb(var(--fa-glow) / 0.8),
+    0 12px 22px -12px rgb(10 20 12 / 0.4),
+    0 1px 0 rgb(255 255 255 / 0.28) inset;
+  color: var(--fa-ink);
+  font-family: var(--font-stage), var(--font-sans);
+  opacity: 0;
+  translate: 0 -1.5rem;
+  scale: 0.97;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.22s ease,
+    translate 0.28s ease,
+    scale 0.28s ease,
+    visibility 0s 0.28s;
+}
+.card:dir(rtl) {
+  padding: 0.6rem 0.7rem 0.6rem 0.6rem;
+}
+.card[data-tone="ok"] {
+  --fa-a: #2c6e38;
+  --fa-b: #1a4724;
+  --fa-mark: #1f4a2c;
+  --fa-glow: 22 64 32;
+}
+.card[data-tone="note"] {
+  --fa-a: #ecd07c;
+  --fa-b: #d3ae4c;
+  --fa-ink: #1b3a22;
+  --fa-mark: #7a5a12;
+  --fa-glow: 140 104 22;
+}
+.card[data-open] {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: none;
+  animation: fa-drop 0.55s cubic-bezier(0.34, 1.4, 0.5, 1) both;
+}
+
+/* the mark: a white disc, and one ring of light that leaves it as the card lands */
+.mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 2.2rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 6px 12px -6px rgb(10 20 12 / 0.45);
+  color: var(--fa-mark);
+  font-family: var(--font-sans);
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1;
+  animation: fa-mark 0.6s 0.12s cubic-bezier(0.34, 1.6, 0.5, 1) both;
+}
+.mark::after {
+  position: absolute;
+  inset: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  content: "";
+  opacity: 0;
+  animation: fa-ring 1s 0.3s ease-out both;
+}
+.mark > span {
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+}
+
+.text {
+  margin: 0;
+  font-size: 0.97rem;
+  font-weight: 700;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+/* a way out, inside the sentence */
+.action {
+  color: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.close {
+  display: grid;
+  place-items: center;
+  inline-size: 2.2rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.14);
+  color: inherit;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    rotate 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.card[data-tone="note"] .close {
+  background: rgb(27 58 34 / 0.1);
+}
+.close > span {
+  inline-size: 0.7rem;
+  block-size: 0.7rem;
+}
+.close:hover {
+  background: rgb(255 255 255 / 0.26);
+  rotate: 90deg;
+}
+.close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* good news shows how long it will stay */
+.timer {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 3px;
+  background: currentColor;
+  opacity: 0.45;
+  transform-origin: 0 50%;
+  animation: fa-timer var(--fa-ms, 6500ms) linear both;
+}
+.timer:dir(rtl) {
+  transform-origin: 100% 50%;
+}
+
+@keyframes fa-drop {
+  from {
+    opacity: 0;
+    translate: 0 -130%;
+    scale: 0.94;
+  }
+}
+@keyframes fa-mark {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+@keyframes fa-ring {
+  from {
+    opacity: 0.9;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.9;
+  }
+}
+@keyframes fa-timer {
+  to {
+    scale: 0 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card[data-open],
+  .mark,
+  .mark::after,
+  .close {
+    animation: none;
+    transition: none;
+  }
+  .timer {
+    display: none;
+  }
+}
+@media print {
+  .card {
+    display: none;
+  }
+}

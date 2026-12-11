@@ -74,10 +74,19 @@ export default async function RegisterPage({ searchParams }: PageProps<"/[lang]/
   // Owner 2026-09-18: «in the end show the current offers after the send». The offers travel to the client
   // screen already formatted, and stay empty while the offers module is closed to this visitor.
   const offersAccess = await moduleAccess(config, "projects");
+  // The offers, the price and the reader's own details do not depend on each other: they leave together,
+  // and the page waits for the slowest of them instead of for their sum (owner, 2026-12-11: «took ages»).
+  const [projects, quote, prefill] = await Promise.all([
+    offersAccess === "closed" ? [] : getPublicProjects(publicMode(offersAccess)),
+    quoteChoices(lists, choices),
+    // The buyer's own details if he is signed in, null otherwise — which is most readers, and is fine
+    // (0147). Nothing below branches on it except the fields it fills in.
+    readIntakePrefill(),
+  ]);
   const offers: SuccessOffer[] =
     offersAccess === "closed"
       ? []
-      : (await getPublicProjects(publicMode(offersAccess)))
+      : projects
           .filter((project) => project.offered && project.on_tree_pricing && (project.tree_count ?? 0) > 0)
           .map((project) => ({
             code: project.code,
@@ -91,7 +100,6 @@ export default async function RegisterPage({ searchParams }: PageProps<"/[lang]/
             areaPerTree: project.area_per_tree_min_m2 ? fmt.formatArea(project.area_per_tree_min_m2) : null,
             pricePerTree: project.min_price_per_tree_millimes ? fmt.formatMillimes(project.min_price_per_tree_millimes) : null,
           }));
-  const quote = await quoteChoices(lists, choices);
   const summary = calculatorSummary(summaryInput(lists, choices, quote, copy));
   const gap = calculatorGap(choices, { downPercents: lists.downPercents.length, durations: lists.durations.length });
   // `ar` is the line in the page's language (calculator-summary.ts, Line).
@@ -109,10 +117,6 @@ export default async function RegisterPage({ searchParams }: PageProps<"/[lang]/
       : [],
   );
 
-  // The buyer's own details if he is signed in, null otherwise — which is most readers, and is fine
-  // (0147). Nothing below branches on it except the fields it fills in.
-  const prefill = await readIntakePrefill();
-
   return (
     <>
       {access === "preview" ? <PreviewBanner /> : null}
@@ -125,6 +129,7 @@ export default async function RegisterPage({ searchParams }: PageProps<"/[lang]/
           allowInternationalPhone={settingBool(config, "lead.allow_international_phone")}
           notice={t(config, "site.free_interest_notice")}
           consentText={t(config, "legal.consent_text")}
+          screenTitle={t(config, "site.cta_primary_label")}
           initialWantsVisit={wantsVisit}
           choices={choices}
           recap={{

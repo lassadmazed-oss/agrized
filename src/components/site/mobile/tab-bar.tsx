@@ -2,8 +2,12 @@
 
 import { usePathname } from "next/navigation";
 
+import type { CSSProperties } from "react";
+
 import Link from "@/components/site/link";
 import { splitLocale } from "@/lib/i18n/locales";
+
+import s from "./tab-bar.module.css";
 
 /**
  * The bottom bar on a phone (owner, 2026-09-21, from two AgriZed app mock-ups — the home screen and the offers
@@ -27,6 +31,10 @@ import { splitLocale } from "@/lib/i18n/locales";
  * is a three-tab bar whose middle tab floats for no reason anyone can see, overlapping the page above it. A
  * bar whose shape depends on how many flags happen to be on is a bar that looks broken half the time, so
  * every tab is drawn the same way and the current one is marked by ground, not by height.
+ *
+ * THAT GROUND IS A PILL BEHIND THE PICTURE (2026-12-11, with the new pictures — see below and
+ * tab-bar.module.css): the picture fills in and takes a detail in gold, the word goes bold. The bar's own
+ * height did not change (`--tabbar-h`), so nothing that sits above it moved.
  */
 
 export type Tab = {
@@ -35,58 +43,28 @@ export type Tab = {
   icon: "home" | "offers" | "calculator" | "land" | "account";
 };
 
-/** Stroke icons, drawn on the 24px grid the rest of the app uses. */
-const ICONS: Record<Tab["icon"], React.ReactNode> = {
-  home: (
-    <>
-      <path d="M3 10.5 12 3l9 7.5" />
-      <path d="M5 9.8V21h14V9.8" />
-    </>
-  ),
-  offers: (
-    <>
-      <rect x="3" y="3" width="7.5" height="7.5" rx="2" />
-      <rect x="13.5" y="3" width="7.5" height="7.5" rx="2" />
-      <rect x="3" y="13.5" width="7.5" height="7.5" rx="2" />
-      <rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2" />
-    </>
-  ),
-  calculator: (
-    <>
-      <rect x="4" y="2" width="16" height="20" rx="3" />
-      <path d="M8 6h8" />
-      <path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15v3" />
-    </>
-  ),
-  land: (
-    <>
-      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z" />
-      <circle cx="12" cy="10" r="2.8" />
-    </>
-  ),
-  account: (
-    <>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4.5 21a7.5 7.5 0 0 1 15 0" />
-    </>
-  ),
-};
+/**
+ * THE TABS' PICTURES (owner, 2026-12-11: «change the icons of the bottom bar, something much better»).
+ *
+ * The bar has its own five, made for it with ChatGPT as one sheet and cut into public/tabs/: for each tab an
+ * outline (`home.webp`) and a filled one in forest with a detail in gold (`home-on.webp`). The outline is a
+ * mask and takes the bar's muted ink; the filled one is drawn only for the tab one is on. The file names ARE
+ * the `icon` names above, so a sixth tab needs its two files before it needs anything here.
+ *
+ * «عروضنا» is an olive tree now, not four squares: what is on offer is trees, and a grid says «menu».
+ *
+ * They are not in components/site/icon.tsx on purpose: those are one-ink glyphs for text, these are a pair
+ * with two states that only this bar draws.
+ */
+const outline = (icon: Tab["icon"]) => `/tabs/${icon}.webp`;
+const filled = (icon: Tab["icon"]) => `/tabs/${icon}-on.webp`;
 
-function Icon({ name, className }: { name: Tab["icon"]; className: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      {ICONS[name]}
-    </svg>
-  );
+/**
+ * Only the lit tab's filled picture is on the page (the other four would be 25 KB nobody is looking at). A
+ * finger landing on another tab fetches that one's before the page has changed, so it is there on arrival.
+ */
+function warm(icon: Tab["icon"]) {
+  new Image().src = filled(icon);
 }
 
 /** A tab owns the page it points at and everything under it, so /projects/OFF-X keeps «عروضنا» lit. */
@@ -120,14 +98,18 @@ export function TabBar({ tabs, label }: { tabs: readonly Tab[]; /** The bar's ac
                 <Link
                   href={tab.href}
                   aria-current={current ? "page" : undefined}
-                  className={`mx-1 flex min-h-15 flex-col items-center justify-center gap-1.5 rounded-2xl transition-colors ${
-                    current ? "bg-leaf-soft text-forest" : "text-muted"
-                  }`}
+                  className={s.tab}
+                  onPointerDown={current ? undefined : () => warm(tab.icon)}
                 >
-                  <Icon name={tab.icon} className="size-6" />
-                  <span className={`text-[0.75rem] leading-none ${current ? "font-bold" : "font-medium"}`}>
-                    {tab.label}
+                  <span className={s.mark} aria-hidden="true">
+                    {current ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- a 6 KB local picture, already sized
+                      <img className={s.fill} src={filled(tab.icon)} alt="" width={26} height={26} />
+                    ) : (
+                      <span className={s.line} style={{ "--pic": `url(${outline(tab.icon)})` } as CSSProperties} />
+                    )}
                   </span>
+                  <span className={s.label}>{tab.label}</span>
                 </Link>
               </li>
             );

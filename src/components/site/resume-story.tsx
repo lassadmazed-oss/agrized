@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 
+import { Icon } from "@/components/site/icon";
 import Link from "@/components/site/link";
 import { formatMessage } from "@/lib/i18n/message";
 import { useLocale } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n/locales";
+
+import styles from "./resume-story.module.css";
 
 /**
  * Where /start keeps the visitor's unfinished simulation (0166): the query that rebuilds it, the tree's name and
@@ -45,10 +49,32 @@ function readStory(days: number): SavedStory | null {
 }
 
 /**
+ * The sentence with the tree's name set as a tag. The owner's text carries the name in quotation marks
+ * («زيتونتك «{name}» مازالت تستنّى»); the tag replaces them. A mark no text contains stands in for the name
+ * while the sentence is formatted, so the words around it come from the settings exactly as written.
+ */
+function titleWithName(locale: Locale, template: string, name: string, tag: string): ReactNode {
+  const MARK = "⁣";
+  const parts = formatMessage(locale, template, { name: MARK }).split(MARK);
+  if (parts.length !== 2) return formatMessage(locale, template, { name });
+  const [before, after] = parts;
+  const open = /[«"“]\s*$/.exec(before);
+  const close = /^\s*[»"”]/.exec(after);
+  return (
+    <>
+      {open && close ? before.slice(0, open.index) : before}
+      <span className={tag}>{name}</span>
+      {open && close ? after.slice(close[0].length) : after}
+    </>
+  );
+}
+
+/**
  * «زيتونتك مازالت تستنّى» (owner, 2026-11-17, idea 4): a visitor who started the calculator and left finds, on
  * the home page and on a story page, a card that brings them back to exactly where they were — with the name
  * they gave the tree, when they gave one. It is the site reminding its own visitor, from their own browser; it
- * shows nothing to anyone else and asks nothing of them. «موش توّا» puts it away for good.
+ * shows nothing to anyone else and asks nothing of them. «موش توّا» puts it away for good. Its look is in
+ * resume-story.module.css (redrawn 2026-12-11).
  */
 export function ResumeStory({
   copy,
@@ -56,6 +82,7 @@ export function ResumeStory({
   copy: { title: string; named: string; line: string; cta: string; dismiss: string; days: number };
 }) {
   const locale = useLocale();
+  const headingId = useId();
   const [story, setStory] = useState<SavedStory | null>(null);
 
   // Read after the first paint: the server never knows what this browser kept.
@@ -67,15 +94,24 @@ export function ResumeStory({
   }, [copy.days]);
 
   if (!story) return null;
-  const title = story.name ? formatMessage(locale, copy.named, { name: story.name }) : copy.title;
+  const title = story.name ? titleWithName(locale, copy.named, story.name, styles.name) : copy.title;
 
   return (
-    <section className="mt-6 rounded-3xl border border-gold/40 bg-gold-soft/60 p-4 md:mt-10 md:p-6">
-      <p className="font-display text-xl font-bold leading-tight text-forest md:text-2xl">{title}</p>
-      {copy.line ? <p className="mt-1 text-sm leading-6 text-muted">{copy.line}</p> : null}
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Link href={`/start?${story.query}`} className="btn btn-primary">
+    <section className={styles.card} aria-labelledby={headingId}>
+      <span className={styles.art} aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/icons3d/tree.webp" alt="" width={295} height={300} decoding="async" />
+      </span>
+      <div className={styles.text}>
+        <p id={headingId} className={`${styles.title} font-display`}>
+          {title}
+        </p>
+        {copy.line ? <p className={styles.line}>{copy.line}</p> : null}
+      </div>
+      <div className={styles.actions}>
+        <Link href={`/start?${story.query}`} className={`btn btn-primary ${styles.go}`}>
           {copy.cta}
+          <Icon name="arrow" className="size-5 ltr:-scale-x-100" />
         </Link>
         <button
           type="button"
@@ -83,7 +119,7 @@ export function ResumeStory({
             forgetStory();
             setStory(null);
           }}
-          className="btn btn-secondary border-line"
+          className={styles.later}
         >
           {copy.dismiss}
         </button>

@@ -59,6 +59,8 @@ export function startCopy(config: PublicConfig, french?: PublicConfig | null): S
     continueHintPaymentFr: twin("start.continue_hint_payment_fr"),
     continueHintInstallments: t(config, "start.continue_hint_installments"),
     continueHintInstallmentsFr: twin("start.continue_hint_installments_fr"),
+    pickDown: t(config, "ui.errors.invalid_down_payment"),
+    pickDuration: t(config, "ui.errors.invalid_duration"),
     secureNote: t(config, "start.secure_note"),
     secureNoteFr: twin("start.secure_note_fr"),
     customLabel: t(config, "start.custom_label"),

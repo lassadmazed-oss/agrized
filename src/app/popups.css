@@ -1,0 +1,411 @@
+/* =================================================================================================
+ * THE SITE'S POPUPS (owner, 2026-12-11, with three crops — the bell's list, the language menu, the share
+ * menu: «i don't like the popup design overall, it looks so AI and doesn't match our style … also use
+ * the new icons»).
+ *
+ * One shell for every small panel the site opens — language, share, call, the virtual visit, the bell —
+ * in the landing page's hand: cream paper, forest ink, a little gold, the display face, the site's own
+ * icon files, and an olive branch coming in from the panel's corner (from beyond its edge: a plant never
+ * starts in the air). A dropdown under its button on a wide screen, a sheet from the foot of a phone.
+ *
+ * MOTION is short and only transforms and opacity: the panel springs out of its button (or rises from
+ * the foot), the rows follow one after another, a row's picture leans when the row is pointed at.
+ * ================================================================================================= */
+.pp {
+  --pp-ink: #14391f;
+  --pp-forest: #1f4a2c;
+  --pp-gold: #c9a646;
+  --pp-muted: #4c5a50;
+  --pp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --pp-spring: cubic-bezier(0.34, 1.4, 0.5, 1);
+  position: fixed;
+  z-index: 100;
+  isolation: isolate;
+  overflow: clip;
+  border: 1px solid rgb(255 255 255 / 0.9);
+  background: linear-gradient(180deg, #fffdf7, #faf6ea);
+  box-shadow:
+    0 40px 70px -34px rgb(14 40 20 / 0.62),
+    0 0 0 1px rgb(20 57 31 / 0.07);
+  font-family: var(--font-stage), var(--font-sans);
+  color: var(--pp-ink);
+}
+/* the branch in the corner, behind everything, mostly outside */
+.pp::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -3rem;
+  left: -2.9rem;
+  inline-size: 8rem;
+  aspect-ratio: 480 / 580;
+  background: url("/grove/branch.webp") center / contain no-repeat;
+  opacity: 0.3;
+  scale: 1 -1;
+  pointer-events: none;
+}
+.pp:dir(ltr)::before {
+  left: auto;
+  right: -2.9rem;
+  scale: -1 -1;
+}
+
+.pp-drop {
+  inline-size: 19rem;
+  max-inline-size: calc(100vw - 1.5rem);
+  padding: 0.55rem;
+  border-radius: 1.6rem;
+  transform-origin: 14% 0;
+  animation: pp-drop 0.34s var(--pp-spring) both;
+}
+.pp-drop:dir(ltr) {
+  transform-origin: 86% 0;
+}
+.pp-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgb(12 36 20 / 0.5);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  animation: pp-fade 0.25s ease-out both;
+}
+.pp-sheet {
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 101;
+  inline-size: 100%;
+  max-inline-size: 28rem;
+  margin-inline: auto;
+  padding: 0.5rem 0.75rem max(1rem, env(safe-area-inset-bottom));
+  border-block-end: 0;
+  border-radius: 2rem 2rem 0 0;
+  animation: pp-sheet 0.42s var(--pp-ease) both;
+}
+.pp-grab {
+  display: block;
+  inline-size: 2.6rem;
+  block-size: 0.3rem;
+  margin: 0.15rem auto 0.4rem;
+  border-radius: 999px;
+  background: rgb(20 57 31 / 0.16);
+}
+
+.pp-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.4rem 0.5rem 0.65rem;
+}
+.pp-head__pic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.7rem;
+  block-size: 2.7rem;
+  animation: pp-pop 0.5s 0.08s var(--pp-spring) both;
+}
+.pp-head__pic img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 7px rgb(16 44 22 / 0.24));
+}
+.pp-title {
+  flex: 1;
+  min-inline-size: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.4;
+}
+.pp-sheet .pp-title {
+  font-size: 1.12rem;
+}
+.pp-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.4rem;
+  block-size: 2.4rem;
+  border: 1px solid rgb(20 57 31 / 0.12);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--pp-ink);
+  cursor: pointer;
+  transition:
+    rotate 0.4s var(--pp-spring),
+    background-color 0.2s,
+    color 0.2s;
+}
+.pp-close:hover {
+  rotate: 90deg;
+  background: var(--pp-ink);
+  color: #fff;
+}
+.pp-close .ico {
+  inline-size: 0.72rem;
+  block-size: 0.72rem;
+}
+
+.pp-rows {
+  display: grid;
+  gap: 0.3rem;
+}
+.pp-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  inline-size: 100%;
+  min-block-size: 3.15rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 1.15rem;
+  background: none;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: start;
+  text-decoration: none;
+  color: var(--pp-ink);
+  outline: none;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s;
+  animation: pp-row 0.4s calc(50ms + var(--n, 0) * 36ms) var(--pp-ease) both;
+}
+.pp-sheet .pp-row {
+  min-block-size: 3.7rem;
+  font-size: 1rem;
+}
+.pp-rows > :nth-child(2) {
+  --n: 1;
+}
+.pp-rows > :nth-child(3) {
+  --n: 2;
+}
+.pp-rows > :nth-child(4) {
+  --n: 3;
+}
+.pp-rows > :nth-child(5) {
+  --n: 4;
+}
+.pp-rows > :nth-child(6) {
+  --n: 5;
+}
+.pp-rows > :nth-child(n + 7) {
+  --n: 6;
+}
+.pp-row:hover {
+  border-color: rgb(20 57 31 / 0.1);
+  background: #fff;
+  box-shadow: 0 14px 22px -20px rgb(16 44 22 / 0.7);
+}
+.pp-row:focus-visible {
+  border-color: var(--pp-gold);
+  box-shadow: 0 0 0 3px rgb(201 166 70 / 0.3);
+}
+.pp-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 1px rgb(20 57 31 / 0.1),
+    0 8px 14px -10px rgb(16 44 22 / 0.5);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--pp-forest);
+  transition:
+    scale 0.35s var(--pp-spring),
+    rotate 0.35s var(--pp-spring),
+    background-color 0.2s;
+}
+.pp-mark .ico {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+}
+.pp-row:hover .pp-mark {
+  scale: 1.1;
+  rotate: -7deg;
+}
+.pp-row__label {
+  flex: 1;
+  min-inline-size: 0;
+}
+.pp-row__sub {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--pp-muted);
+}
+.pp-row__go {
+  flex: none;
+  inline-size: 0.7rem;
+  block-size: 0.7rem;
+  opacity: 0.4;
+  rotate: -90deg;
+  transition:
+    translate 0.3s var(--pp-ease),
+    opacity 0.2s;
+}
+.pp-row__go:dir(rtl) {
+  rotate: 90deg;
+}
+.pp-row:hover .pp-row__go {
+  opacity: 0.9;
+  translate: 3px 0;
+}
+.pp-row:hover .pp-row__go:dir(rtl) {
+  translate: -3px 0;
+}
+/* the answer already in force: filled in ink, its picture in gold, a tick at its end */
+.pp-row[aria-current="true"] {
+  border-color: transparent;
+  background: linear-gradient(180deg, #1d4a2a, #123219);
+  color: #fff;
+  box-shadow:
+    0 16px 26px -18px rgb(12 40 20 / 0.9),
+    inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+.pp-row[aria-current="true"] .pp-mark {
+  background: linear-gradient(180deg, #ecd07a, #c9a646);
+  box-shadow: none;
+  color: #1d2a12;
+}
+.pp-row__check {
+  flex: none;
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+  color: #f0d57e;
+  animation: pp-pop 0.45s 0.2s var(--pp-spring) both;
+}
+
+/* ---- the bell's list ------------------------------------------------------------------------------ */
+.pp-notices {
+  display: flex;
+  flex-direction: column;
+  inline-size: 24rem;
+  max-inline-size: calc(100vw - 1.5rem);
+  max-block-size: 70vh;
+  padding: 0.55rem;
+  border-radius: 1.6rem;
+  transform-origin: 14% 0;
+  animation: pp-drop 0.34s var(--pp-spring) both;
+}
+.pp-notices:dir(ltr) {
+  transform-origin: 86% 0;
+}
+/* on a phone the list rises from the floating bell at the foot of the screen */
+.pp-notices.pp-float {
+  inline-size: auto;
+  max-inline-size: none;
+  max-block-size: 60vh;
+  transform-origin: 92% 100%;
+  animation-name: pp-rise;
+}
+.pp-notices.pp-float:dir(ltr) {
+  transform-origin: 8% 100%;
+}
+.pp-scroll {
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 1.1rem;
+}
+.pp-scroll > ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pp-scroll > ul > li {
+  border: 1px solid rgb(20 57 31 / 0.08);
+  border-radius: 1.1rem;
+  background: #fff;
+  font-family: var(--font-sans);
+  animation: pp-row 0.4s calc(50ms + var(--n, 0) * 36ms) var(--pp-ease) both;
+}
+.pp-scroll > ul > :nth-child(2) {
+  --n: 1;
+}
+.pp-scroll > ul > :nth-child(3) {
+  --n: 2;
+}
+.pp-scroll > ul > :nth-child(n + 4) {
+  --n: 3;
+}
+.pp-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 0.6rem 1rem 1.4rem;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  line-height: 1.7;
+  text-align: center;
+  color: var(--pp-muted);
+}
+.pp-empty img {
+  inline-size: 5.75rem;
+  block-size: 5.75rem;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 12px rgb(16 44 22 / 0.22));
+  animation: pp-idle 6s ease-in-out infinite;
+}
+
+@keyframes pp-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.93);
+  }
+}
+@keyframes pp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.93);
+  }
+}
+@keyframes pp-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes pp-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pp-row {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes pp-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-10deg);
+  }
+}
+@keyframes pp-idle {
+  50% {
+    transform: translateY(-5px) rotate(2deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp,
+  .pp *,
+  .pp-veil {
+    animation: none !important;
+    transition: none !important;
+  }
+}

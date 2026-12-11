@@ -18,6 +18,8 @@ type Option = { id: string; code: string | null; label: string };
 import { AccountInvite } from "@/components/site/account-invite";
 import { PrefillNote, SignInHint } from "@/components/site/prefill-note";
 import type { IntakePrefill } from "@/lib/intake-prefill";
+import { PhoneField } from "@/components/site/phone-field";
+import { Icon } from "@/components/site/icon";
 
 type ContactChannel = "phone" | "whatsapp" | "both";
 
@@ -87,6 +89,8 @@ export type OfferSummaryCopy = {
 };
 
 export type OfferInterestFormProps = {
+  /** lead.allow_international_phone: whether the phone's country code can be changed (the action reads it too). */
+  allowInternationalPhone: boolean;
   /** The study this visitor came from, when he came from one (§8, 0155). Rides with the request. */
   studyId: string | null;
   /** money.show_words: whether the deciding figure carries the amount in words under it (0150). */
@@ -825,9 +829,7 @@ export function OfferInterestForm(props: OfferInterestFormProps) {
         className="scroll-mt-24 rounded-2xl border border-leaf bg-leaf-soft/60 p-6 text-center sm:p-8"
       >
         <div className="mx-auto grid size-14 place-items-center rounded-full bg-surface">
-          <svg viewBox="0 0 24 24" className="size-7 text-forest" fill="none" stroke="currentColor" strokeWidth={2.25} aria-hidden="true">
-            <path d="M5 12.5l4.5 4.5L19 7.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <Icon name="check" className="size-7 text-forest" />
         </div>
         <h2 ref={headingRef} tabIndex={-1} className="mt-4 font-display text-3xl font-bold text-forest outline-none">
           {props.successTitle}
@@ -874,9 +876,7 @@ export function OfferInterestForm(props: OfferInterestFormProps) {
                   aria-label={t("ui.offer.form_back")}
                 >
                   {/* Pointing the way Arabic reads back; mirrored where the page runs the other way. */}
-                  <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 ltr:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M4 12h16m0 0-6-6m6 6-6 6" />
-                  </svg>
+                  <Icon name="arrow" className="size-5 -scale-x-100 ltr:scale-x-100" />
                 </button>
               ) : null}
               <span className="ms-auto flex-none text-[0.6875rem] text-muted tabular-nums">
@@ -1217,16 +1217,14 @@ export function OfferInterestForm(props: OfferInterestFormProps) {
                 hint={t("ui.offer.form_phone_hint")}
                 error={errors.phone}
               >
-                <input
+                <PhoneField
                   id="offer-phone"
                   name="phone"
-                  type="tel"
-                  dir="ltr"
-                  autoComplete="tel"
-                  value={form.phone}
-                  onChange={(event) => update("phone", event.target.value)}
-                  aria-invalid={Boolean(errors.phone)}
                   className="field"
+                  international={props.allowInternationalPhone}
+                  value={form.phone}
+                  onChange={(value) => update("phone", value)}
+                  aria-invalid={Boolean(errors.phone)}
                 />
               </FormField>
             </div>
@@ -1243,15 +1241,13 @@ export function OfferInterestForm(props: OfferInterestFormProps) {
               </label>
               {!form.whatsappSame ? (
                 <FormField id="offer-whatsapp" label={t("ui.offer.form_whatsapp_label")} error={errors.whatsapp}>
-                  <input
+                  <PhoneField
                     id="offer-whatsapp"
                     name="whatsapp"
-                    type="tel"
-                    dir="ltr"
-                    value={form.whatsapp}
-                    onChange={(event) => update("whatsapp", event.target.value)}
-                    aria-invalid={Boolean(errors.whatsapp)}
                     className="field"
+                    value={form.whatsapp}
+                    onChange={(value) => update("whatsapp", value)}
+                    aria-invalid={Boolean(errors.whatsapp)}
                   />
                 </FormField>
               ) : null}

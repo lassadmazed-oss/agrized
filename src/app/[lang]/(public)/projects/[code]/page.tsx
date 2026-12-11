@@ -1,7 +1,9 @@
+/* eslint-disable @next/next/no-img-element -- the 3D objects are small static files, sized in offers.css */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { Icon } from "@/components/site/icon";
 import Link from "@/components/site/link";
 import { ComingSoon, PreviewBanner } from "@/components/site/module-gate";
 import {
@@ -9,22 +11,21 @@ import {
   getOfferStock,
   LegalNotes,
   offersTitle,
-  StockCell,
   stockCounted,
   stockLabels,
 } from "@/components/site/offers";
-import { ProjectGallery } from "@/components/site/project-gallery";
 import { ProjectVideo } from "@/components/site/project-video";
 import { ShareButton, ShareMark } from "@/components/site/share-button";
 import { RemotePhoto } from "@/components/site/site-photo";
-import { DataList, DataRow, StatusPill } from "@/components/ui";
 import { flagState, formatFor, getPublicConfig, optionsFor, settingBool, settingText, t, type PublicConfig } from "@/lib/config";
 import type { SiteFormat } from "@/lib/format";
 import { moduleAccess } from "@/lib/modules";
-import { projectStatusTone, publicStatusKey } from "@/lib/projects";
-import { findProject, getProjectPage, getProjectQuote, getPublicProjects, publicMode } from "@/lib/public-projects";
+import { publicStatusKey } from "@/lib/projects";
+import { findProject, getProjectPage, getPublicProjects, publicMode } from "@/lib/public-projects";
 
-import { OfferPhone, type OfferPhoneFact } from "./offer-phone";
+import "@/app/offers.css";
+import "@/app/topo.css";
+
 
 /**
  * The tab said «مشروع» — a word this page stopped using on 2026-09-18 and the last hard-coded one on it.
@@ -64,9 +65,6 @@ const CODE = /^[A-Za-z0-9][A-Za-z0-9-]{0,30}$/;
  * thing under the hero that read as unfinished (owner, 2026-09-19).
  */
 const LEAD_MAX_CHARS = 140;
-
-/** The card-title step: one size between `.section-title` and a value, used by every head on this page. */
-const CARD_TITLE = "font-display text-2xl font-bold text-forest";
 
 /**
  * One offer, read in the order a visitor reads it (owner, 2026-09-18, on the live page at 375px):
@@ -131,20 +129,6 @@ export default async function ProjectPage({ params }: PageProps<"/[lang]/project
   // What the visitor may still ask for. Once trees are numbered, that is what is free — not what the
   // offer declares, which would let someone ask for 500 trees of which 400 are already sold.
   const sellableTrees = counted ? stock.available : declaredTrees;
-  // The smallest basket this offer sells, whether or not its trees are numbered yet. It used to be read only
-  // while `counted` held, so an offer with `min_trees_per_order = 10` and no tree rows let a visitor fill the
-  // whole form and be refused with `below_min_trees` at the end — `app.offer_min_trees()` reads
-  // `projects.min_trees_per_order` (else `offers.min_trees_default`) and never looks at the tree rows.
-  const minTrees = stock?.minTrees ?? 1;
-  const openingTrees = Math.max(1, Math.min(minTrees, Math.max(sellableTrees, 1)));
-
-  // The offer's own quote — asked for the basket the form opens on, so the first figures a visitor reads
-  // belong to the first count they see. It carries far more than the price: `choices.down_percents` and
-  // `choices.durations` are THIS offer's own payment options (owner, 2026-09-19: «each offer has its own
-  // stuff»), resolved in Postgres from `project_down_payment_percents` and `financing_markups` — and never
-  // the global lists when the offer has its own. The form re-quotes the same function on every answer.
-  const offerQuote =
-    declaredTrees > 0 && project.on_tree_pricing ? await getProjectQuote(project.id, mode, { trees: openingTrees }) : null;
   const perTree = areaPerTree(project);
   const governorate = config.governorates.find((g) => g.id === project.governorate_id)?.name;
   const delegation = config.delegations.find((d) => d.id === project.delegation_id)?.name;
@@ -174,7 +158,6 @@ export default async function ProjectPage({ params }: PageProps<"/[lang]/project
   // while «داخلي فقط» and opened to visitors when he has checked the figures.
   const studyOpen = (await moduleAccess(config, "study")) !== "closed";
   const videoTitle = t(config, "projects.video_title");
-  const galleryTitle = t(config, "projects.gallery_title");
   const videoLink = t(config, "ui.offer.video_link");
   // Every label on this page is a key the Back Office holds, in the visitor's language. The
   // four stock words are the offer keys of migration 0054 — the tree's own three states — not the
@@ -199,11 +182,6 @@ export default async function ProjectPage({ params }: PageProps<"/[lang]/project
     },
     settingBool(config, "money.show_words"),
   );
-  const areaFigure = project.total_area_m2 ? { value: formatArea(project.total_area_m2), label: areaLabel } : null;
-  const leadFigure = priceFigure ?? areaFigure;
-  /** The total area is stated once: in the hero when it leads, in the land group otherwise. */
-  const areaInHero = !priceFigure && areaFigure !== null;
-
   /**
    * The land one tree comes with, written the way the offer publishes it — a single area, or the range
    * between the offer's own two spacings. It is the third hero figure, so it is no longer a row of the
@@ -215,16 +193,6 @@ export default async function ProjectPage({ params }: PageProps<"/[lang]/project
       ? `${formatCount(Math.round(perTree))} – ${formatArea(Math.round(project.area_per_tree_max_m2))}`
       : formatArea(Math.round(perTree))
     : null;
-
-  const heroFigures: { value: string; label: string; prefix?: string }[] = [];
-  if (leadFigure) heroFigures.push({ ...leadFigure, prefix: priceFigure?.prefix });
-  // What is free to buy. While the trees are not numbered yet the stock is unknown, so the offer's own
-  // declared count takes the cell under its own name instead of a false «0».
-  heroFigures.push({
-    value: formatCount(counted ? stock.available : declaredTrees),
-    label: counted ? stockWords.available : treesLabel,
-  });
-  if (perTreeText) heroFigures.push({ value: perTreeText, label: perTreeLabel });
 
   /**
    * PRN-01, where the amount is actually read. The hero states a price two screens above the form that
@@ -259,504 +227,271 @@ export default async function ProjectPage({ params }: PageProps<"/[lang]/project
     if (stock.sold > 0) restStock.push({ label: stockWords.sold, value: stock.sold });
   }
 
-  // Named groups instead of one flat wall: the land, the olive trees, the paperwork, and what AgriZed does
-  // on this offer — a property of the offer, so it is read beside the other facts and not two screens past
-  // the form. A row is written only when the offer states it, so nothing is a dash.
-  const hasLand = Boolean((project.total_area_m2 && !areaInHero) || water || irrigation || page?.access_note);
-  const hasTrees = Boolean(
-    project.olive_variety || project.tree_age_years || project.plantation_system || project.production_status,
-  );
-  const groupCount = [hasLand, hasTrees, documents.length > 0, services.length > 0].filter(Boolean).length;
-  const factsGrid = groupCount >= 3 ? "sm:grid-cols-2 lg:grid-cols-3" : "sm:grid-cols-2";
-
-  /*
-   * The same offer, arranged for a phone (owner, 2026-09-21, on a drawing of this screen): picture, name,
-   * figures, the price of one tree with a counter, the booking button — then everything else behind four
-   * tabs. <OfferPhone> owns the screen below `md`; the sections under it own `md` and up. Breakpoint `md`
-   * on purpose: that is where the bottom tab bar of the phone shell appears, so one shape never carries the
-   * furniture of the other.
-   *
-   * Nothing is recomputed here — the rows below are the figures this page already read, formatted once, and
-   * every word is a setting with the fallback the page already uses. The drawing's «27 كم» has no field
-   * behind it (no offer states a distance, and from where is a decision, not a value), so the place line is
-   * what the offer actually publishes.
-   */
-  const unitTree = t(config, "offers.unit_tree");
-
-  /**
-   * The four facts the phone screen wears as one bar: how many trees are free, how much land each carries,
-   * how they are planted and how big the ground is. Label and value are separate here because the bar prints
-   * both — the pill row below could only ever print the value, which is why «49 م²» and «2.45 هـ» used to sit
-   * side by side with nothing saying which was which. A fact the offer does not publish is left out; the bar
-   * draws whatever it is handed, and falls back to the pills when it is handed nothing.
-   */
-  const phoneHeadline: OfferPhoneFact[] = [
+  // Three tiles under the price: what is free to buy, how much land one tree carries, how big the ground
+  // is. While the trees are not numbered yet the stock is unknown, so the offer's own declared count takes
+  // the first tile under its own name instead of a false «0».
+  const kpis: { icon: OfferArt; value: string; label: string }[] = [
     {
-      label: counted ? t(config, "offers.stock_available_label") : unitTree,
+      icon: "tree",
       value: formatCount(counted ? stock.available : declaredTrees),
+      label: counted ? stockWords.available : treesLabel,
     },
-    ...(perTreeText
-      ? [{ label: t(config, "offers.unit_per_tree"), value: perTreeText }]
-      : []),
-    ...(plantation ? [{ label: t(config, "offers.label_plantation"), value: plantation }] : []),
-    ...(project.total_area_m2 ? [{ label: areaLabel, value: formatArea(project.total_area_m2) }] : []),
   ];
-  // Each pill is one sentence with its figure in it, so a language can put the number where it belongs and
-  // say «1 olivier» but «5 oliviers».
-  const phoneFigures = [
-    t(config, "ui.offer.figure_trees", { count: counted ? stock.available : declaredTrees }),
-    perTreeText ? t(config, "ui.offer.figure_area_per_tree", { area: perTreeText }) : null,
-    project.tree_age_years ? t(config, "ui.offer.figure_tree_age", { years: project.tree_age_years }) : null,
-  ].filter((figure): figure is string => Boolean(figure));
+  if (perTreeText) kpis.push({ icon: "land", value: perTreeText, label: perTreeLabel });
+  if (project.total_area_m2) kpis.push({ icon: "pin", value: formatArea(project.total_area_m2), label: areaLabel });
 
-  /** The two words that describe the grove itself, as the drawing wears them: the variety, and whether it bears. */
-  const phoneTags: { label: string; tone: "leaf" | "gold" }[] = [];
-  if (project.olive_variety) phoneTags.push({ label: project.olive_variety, tone: "leaf" });
-  if (production) phoneTags.push({ label: production, tone: "gold" });
-
-  const landRows: OfferPhoneFact[] = [];
-  if (project.total_area_m2) landRows.push({ label: areaLabel, value: formatArea(project.total_area_m2) });
+  // Named groups instead of one flat wall: the land, the olive trees, the stock, the paperwork, and what
+  // AgriZed does on this offer. A row is written only when the offer states it, so nothing is a dash.
+  type Row = { label: string; value: string };
+  const landRows: Row[] = [];
   if (water) landRows.push({ label: t(config, "ui.offer.fact_water"), value: water });
   if (irrigation) landRows.push({ label: t(config, "ui.offer.fact_irrigation"), value: irrigation });
 
   const treeAge = project.tree_age_years ? t(config, "ui.offer.tree_age_value", { years: project.tree_age_years }) : null;
-  const treeRows: OfferPhoneFact[] = [];
+  const treeRows: Row[] = [];
   if (project.olive_variety) treeRows.push({ label: t(config, "ui.offer.fact_variety"), value: project.olive_variety });
   if (treeAge) treeRows.push({ label: t(config, "ui.offer.fact_tree_age"), value: treeAge });
   if (plantation) treeRows.push({ label: t(config, "ui.offer.fact_plantation_system"), value: plantation });
   if (production) treeRows.push({ label: t(config, "ui.offer.fact_production_status"), value: production });
-  // What is left of the offer's stock belongs on the phone too — it is the one figure that moves.
-  const stockRows: OfferPhoneFact[] = counted
-    ? restStock.map((cell) => ({ label: cell.label, value: formatCount(cell.value) }))
-    : [];
+  const stockRows: Row[] = restStock.map((cell) => ({ label: cell.label, value: formatCount(cell.value) }));
 
-  const phoneFacts = [
-    landRows.length > 0
-      ? { title: t(config, "projects.facts_land_title"), rows: landRows }
-      : null,
-    treeRows.length > 0
-      ? { title: t(config, "projects.facts_trees_title"), rows: treeRows }
-      : null,
-    stockRows.length > 0 ? { title: offersTitle(config), rows: stockRows } : null,
-  ].filter((group): group is { title: string; rows: OfferPhoneFact[] } => group !== null);
+  const interestHref = `/projects/${encodeURIComponent(code)}/interest`;
+  const tourHref = `/projects/${encodeURIComponent(code)}/visit`;
 
+  /*
+   * ONE SCREEN FOR EVERY WIDTH (owner, 2026-12-11: «fully redesign … even the project details page … the
+   * compact look, very modern»). It used to be two — <OfferPhone> below `md` and a set of sections above
+   * it — that had to be kept saying the same thing. Now: a way back and a share on one line; ONE panel
+   * with the picture on one side and, on the other, everything a visitor decides with — the name, what a
+   * tree costs, what is left, how much land it carries, and the way to ask for it; then the pictures as
+   * a strip and the facts as small cards. On a phone the way to ask rides above the tab bar (offers.css).
+   */
   return (
     <>
       {access === "preview" ? <PreviewBanner /> : null}
 
-      <OfferPhone
-        projectId={project.id}
-        name={project.name}
-        backHref="/projects"
-        cover={
-          /* 2:1, not the catalogue's 4:3. On a 375px screen 4:3 is 281px of picture — it pushed the price,
-             the counter and the booking button past the fold, and the drawing puts all three above it. The
-             band the drawing shows is almost exactly half its own width. */
-          <RemotePhoto
-            url={cover?.url ?? project.cover_url}
-            alt={cover?.alt ?? project.cover_alt_ar}
-            seed={project.id}
-            sizes="(min-width: 768px) 0px, 100vw"
-            className="aspect-[2/1] rounded-none"
-          />
-        }
-        slides={(pictures.length > 0 ? pictures : []).map((picture, index) => (
-          <RemotePhoto
-            key={picture.url ?? index}
-            url={picture.url}
-            alt={picture.alt}
-            seed={project.id}
-            sizes="(min-width: 768px) 0px, 100vw"
-            className="aspect-[2/1] rounded-none"
-          />
-        ))}
-        place={placeLine}
-        placeNote={placeNote}
-        mapHref={mapHref}
-        status={project.status !== "published" ? { label: statusLabel, toneClass: projectStatusTone(project.status) } : null}
-        headline={phoneHeadline}
-        figures={phoneFigures}
-        tags={phoneTags}
-        // The offer's own quote for the basket the counter opens on; the counter re-asks the database for
-        // every other count. While prices are closed to this visitor both are null and the screen says so.
-        price={{
-          perTree:
-            offerQuote?.pricing === "ok"
-              ? offerQuote.price_per_tree_millimes
-              : project.offered
-                ? project.min_price_per_tree_millimes
-                : null,
-          total: offerQuote?.pricing === "ok" ? offerQuote.total_price_millimes : null,
-        }}
-        trees={{ opening: openingTrees, min: minTrees, max: Math.max(sellableTrees, openingTrees) }}
-        description={description}
-        facts={phoneFacts}
-        photos={gallery.map((picture) => ({
-          id: picture.id,
-          url: picture.url,
-          caption: picture.caption,
-          image: (
-            <RemotePhoto
-              url={picture.url}
-              alt={picture.alt}
-              seed={picture.id}
-              sizes="(min-width: 768px) 0px, 100vw"
-              className="aspect-4/3"
-            />
-          ),
-        }))}
-        videoUrl={page?.video_url ?? null}
-        documents={documents}
-        services={services}
-        accessNote={page?.access_note ?? ""}
-        formHref={formOpen ? `/projects/${encodeURIComponent(code)}/interest` : null}
-        tourHref={`/projects/${encodeURIComponent(code)}/visit`}
-        copy={{
-          back: offersTitle(config),
-          share: t(config, "offers.share_label"),
-          perTreeSuffix: t(config, "offers.price_per_tree_suffix"),
-          total: t(config, "start.row_total_price"),
-          // The floating control and the page it opens say the same thing (owner, 2026-09-22).
-          book: t(config, "offers.submit_label"),
-          priceNote,
-          pricePending: t(config, "projects.price_pending"),
-          tabInfo: t(config, "offers.tab_info"),
-          tabPhotos: t(config, "offers.tab_photos"),
-          tabLocation: t(config, "offers.tab_location"),
-          tabDocuments: t(config, "offers.tab_documents"),
-          about: t(config, "projects.about_title"),
-          documentsText: t(config, "projects.documents_text"),
-          servicesTitle: t(config, "projects.services_title"),
-          servicesText: t(config, "projects.services_text"),
-          videoTitle,
-          videoLink,
-          mapCta: t(config, "projects.location_cta"),
-          accessTitle: t(config, "ui.offer.fact_access"),
-          tour: t(config, "ui.tour.open"),
-        }}
-      />
-
-      {/* 1 · One object, not three adjacent blocks: the name, the figures it explains, and the picture
-          bound to them. On a phone that is the order of the markup, so no fact waits behind a photo;
-          from lg the picture shares the top and the bottom of the text column beside it. */}
-      <section className="mx-auto hidden max-w-6xl px-4 pb-8 pt-6 sm:px-6 sm:pt-10 md:block">
-        <div className="flex items-center justify-between gap-4">
-          <Link href="/projects" className="text-sm font-semibold text-forest underline-offset-4 hover:underline">
-            {/* «→» points back on an RTL page; mirrored where the page reads left to right. */}
-            <span aria-hidden="true" className="inline-block ltr:-scale-x-100">
-              →
-            </span>{" "}
+      <div className="of of-d topo" data-has-cta={formOpen ? "" : undefined}>
+        <nav className="of-crumb">
+          <Link href="/projects" className="of-crumb__back">
+            <Icon name="arrow" />
             {offersTitle(config)}
           </Link>
-          {/* «شارك العرض» (owner, 2026-10-06): this offer, with its name as the message. */}
-          <ShareButton text={project.name} className="btn btn-secondary btn-sm gap-2 border-line">
+          {/* The reference code: what a buyer quotes on the phone, never what he arrives for. */}
+          <span dir="ltr" className="of-crumb__code">
+            {project.code}
+          </span>
+          <ShareButton text={project.name} className="of-btn of-btn--line of-btn--sm">
             <ShareMark className="size-4" />
             {t(config, "ui.common.share_offer")}
           </ShareButton>
-        </div>
+        </nav>
 
-        <div className="mt-5 grid gap-6 lg:grid-cols-2 lg:gap-8">
-          <div className="flex flex-col">
-            <header>
-              <div className="flex flex-wrap items-center gap-3">
-                <h1 className="font-display text-display font-bold text-forest text-balance">{project.name}</h1>
-                {project.status !== "published" ? (
-                  <StatusPill toneClass={projectStatusTone(project.status)}>{statusLabel}</StatusPill>
-                ) : null}
-              </div>
-              {leadText ? <p className="mt-3 max-w-prose leading-7 text-ink/80">{leadText}</p> : null}
-            </header>
-
-            {/* 2 · The figures he came for, tight under the title and nothing between them: what one tree
-                costs, how many are left, and how much land each one carries. Read off what the database
-                published — nothing is computed here. They sit at the reading edge instead of being
-                stretched across a two-cell grid, and the panel stops at the width they need instead of
-                running the width of the page: at 768px two small numbers used to be marooned in a box
-                that was 66 % blank, which does not read as calm, it reads as content that failed to
-                load. */}
-            <div className="panel mt-5 p-5 sm:max-w-md sm:p-6">
-              <div className="flex flex-wrap items-end gap-x-8 gap-y-5">
-                {heroFigures.map((figure) => (
-                  <Figure
-                    key={figure.label}
-                    value={figure.value}
-                    label={figure.label}
-                    prefix={figure.prefix}
-                    spelled={"spelled" in figure && typeof figure.spelled === "string" ? figure.spelled : undefined}
-                  />
-                ))}
-              </div>
-
-              {restStock.length > 0 || project.code ? (
-                <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-line pt-4">
-                  {restStock.map((cell) => (
-                    <StockCell key={cell.label} label={cell.label} value={cell.value} />
-                  ))}
-                  {/* The reference code is what someone quotes on the phone, not what they arrived for:
-                      it used to be the first thing on the page, above the offer's own name. */}
-                  <span dir="ltr" className="pill pill-line">
-                    {project.code}
-                  </span>
-                </div>
-              ) : null}
-
-              {/* PRN-01: an amount never appears without the note that it is an estimate. */}
-              {priceNote ? <p className="mt-4 text-caption leading-6 text-muted">{priceNote}</p> : null}
-            </div>
-          </div>
-
-          {/* 3 · The cover, built to survive whatever was uploaded. One ratio — the catalogue card's, so
-              the same image is not cropped two different ways on two screens — a forest scrim across the
-              whole frame, and the offer's own place set on it. A photograph of a grove reads as a grove;
-              a collage of somebody else's figures reads as texture behind AgriZed's words. */}
-          <figure className="relative overflow-hidden rounded-3xl lg:min-h-[20rem]">
+        <section className="of-hero">
+          {/* The offer's own cover — the picture the catalogue card shows — with the place set on it. */}
+          <figure className="of-media">
             <RemotePhoto
               url={cover?.url ?? project.cover_url}
               alt={cover?.alt ?? project.cover_alt_ar}
               seed={project.id}
-              sizes="(min-width: 1024px) 34rem, 100vw"
-              className="aspect-16/9 lg:absolute lg:inset-0 lg:aspect-auto"
+              sizes="(min-width: 900px) 38rem, 100vw"
+              className=""
             />
-            <div
-              aria-hidden="true"
-              // Deep enough at the TOP as well, which is where an arbitrary upload puts its own headline:
-              // the scrim of the catalogue card fades to transparent and lets a collage's figures through.
-              className="absolute inset-0 bg-linear-to-t from-forest-700/90 via-forest-700/60 to-forest-700/35"
-            />
-            {/* «زيارة افتراضية» (0130): the offer full screen, scene by scene, opened from its own picture. */}
-            <Link
-              href={`/projects/${encodeURIComponent(code)}/visit`}
-              className="absolute start-4 top-4 z-1 inline-flex min-h-11 items-center gap-2 rounded-full bg-paper/90 px-4 text-sm font-semibold text-forest shadow-[var(--shadow-float)] backdrop-blur-md transition-colors hover:bg-paper sm:start-5 sm:top-5"
-            >
-              <span className="grid size-6 place-items-center rounded-full bg-forest text-paper">
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="size-3" fill="currentColor">
-                  <path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5Z" />
-                </svg>
-              </span>
-              {t(config, "ui.tour.open")}
-            </Link>
-            <figcaption className="absolute inset-x-0 bottom-0 flex flex-wrap items-baseline gap-x-4 gap-y-1 p-cozy text-paper sm:p-roomy">
-              {placeLine ? <span className="font-display text-2xl font-bold leading-tight text-balance">{placeLine}</span> : null}
+            <div className="of-media__top">
+              {/* «زيارة افتراضية» (0130): the offer full screen, scene by scene, opened from its own picture. */}
+              <Link href={tourHref} className="of-tour">
+                <span className="of-tour__mark">
+                  <Icon name="play" />
+                </span>
+                {t(config, "ui.tour.open")}
+              </Link>
+              {project.status !== "published" ? <span className="of-pill of-pill--status">{statusLabel}</span> : null}
+            </div>
+            <figcaption className="of-media__foot">
+              {placeLine ? (
+                <span className="of-media__place">
+                  <Icon name="pin" />
+                  <span>{placeLine}</span>
+                </span>
+              ) : null}
               {mapHref ? (
-                <a
-                  href={mapHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm font-semibold text-paper/90 underline underline-offset-4"
-                >
-                  {t(config, "projects.location_cta")} <span aria-hidden="true">↗</span>
+                <a href={mapHref} target="_blank" rel="noopener noreferrer" className="of-media__map">
+                  <Icon name="map" />
+                  {t(config, "projects.location_cta")}
                 </a>
               ) : null}
-              {placeNote ? <span className="w-full text-sm leading-6 text-paper/85">{placeNote}</span> : null}
+              {placeNote ? <span className="of-media__note">{placeNote}</span> : null}
             </figcaption>
           </figure>
-        </div>
-      </section>
 
-      {aboutText || gallery.length > 0 || page?.video_url ? (
-        <section className="mx-auto hidden max-w-6xl space-y-10 px-4 pt-10 sm:px-6 md:block">
-          {aboutText ? (
-            <div className="max-w-3xl">
-              <h2 className="section-title">{t(config, "projects.about_title")}</h2>
-              <p className="mt-3 whitespace-pre-line leading-8 text-ink/80">{aboutText}</p>
+          <div className="of-sheet">
+            <div className="of-sheet__head">
+              <h1 className="of-title">{project.name}</h1>
             </div>
+            {leadText ? <p className="of-lead">{leadText}</p> : null}
+
+            {/* What a tree costs — read off what the database published, nothing computed here. A price is
+                never shown unless one is published, and the offer still takes requests without it. */}
+            {priceFigure ? (
+              <p className="of-money">
+                <img aria-hidden="true" className="of-money__coin" src="/icons3d/coins.webp" alt="" width={300} height={258} decoding="async" />
+                {priceFigure.prefix ? <span className="of-money__from">{priceFigure.prefix}</span> : null}
+                <span className="of-money__value">{priceFigure.value}</span>
+                <span className="of-money__label">{priceFigure.label}</span>
+                {priceFigure.spelled ? <span className="of-money__words">{priceFigure.spelled}</span> : null}
+              </p>
+            ) : selling ? (
+              <p className="of-lead">{t(config, "projects.price_pending")}</p>
+            ) : null}
+
+            <ul className="of-kpis">
+              {kpis.map((kpi) => (
+                <li key={kpi.label} className="of-kpi">
+                  <img aria-hidden="true" className="of-kpi__art" src={`/icons3d/${kpi.icon}.webp`} alt="" width={300} height={300} decoding="async" />
+                  <p>
+                    <b>{kpi.value}</b>
+                    <span>{kpi.label}</span>
+                  </p>
+                </li>
+              ))}
+            </ul>
+
+            {project.olive_variety || production || plantation ? (
+              <ul className="of-tags">
+                {project.olive_variety ? <li className="of-pill of-pill--leaf">{project.olive_variety}</li> : null}
+                {production ? <li className="of-pill of-pill--status">{production}</li> : null}
+                {plantation ? <li className="of-pill of-pill--line">{plantation}</li> : null}
+              </ul>
+            ) : null}
+
+            {/* The way to ask (owner, 2026-09-18): this offer's own form, on its own page. «دراسة» is the
+                step before it — a reader who has not decided yet is the one it was built for — and is drawn
+                only when the `study` module is open to this reader. */}
+            {formOpen ? (
+              <div className="of-cta" data-floating-cta="">
+                <Link href={interestHref} className="of-btn of-btn--ink">
+                  {t(config, "offers.submit_label")}
+                  <Icon name="arrow" className="of-flip" />
+                </Link>
+                {studyOpen ? (
+                  <Link href={`/projects/${encodeURIComponent(code)}/study`} className="of-btn of-btn--line">
+                    <Icon name="chart" />
+                    {t(config, "ui.study.cta")}
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
+
+            {/* PRN-01: an amount never appears without the note that says what it is. */}
+            {priceNote ? <p className="of-fine">{priceNote}</p> : null}
+          </div>
+        </section>
+
+        {/* The other pictures: one strip that slides, each opening full size. */}
+        {gallery.length > 0 ? (
+          <ul className="of-strip" aria-label={t(config, "projects.gallery_title")}>
+            {gallery.map((picture) => (
+              <li key={picture.id}>
+                <figure>
+                  <a href={picture.url} target="_blank" rel="noopener noreferrer">
+                    <RemotePhoto
+                      url={picture.url}
+                      alt={picture.alt}
+                      seed={picture.id}
+                      sizes="12rem"
+                      className="rounded-none"
+                    />
+                    {picture.caption ? <figcaption>{picture.caption}</figcaption> : null}
+                  </a>
+                </figure>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        <section className="of-groups">
+          {aboutText ? (
+            <Group icon="drop" title={t(config, "projects.about_title")} wide>
+              <p className="of-group__text">{aboutText}</p>
+            </Group>
           ) : null}
 
-          {/* A gallery of one is not a gallery: in a three-column grid a single picture took the first
-              third and left two thirds of blank page beside it, which reads as two images that failed to
-              load. Below two pictures it is one framed image at a readable width. */}
-          {gallery.length > 1 ? (
-            <ProjectGallery pictures={gallery} title={galleryTitle} />
-          ) : gallery.length === 1 ? (
-            <div>
-              <h2 className="section-title">{galleryTitle}</h2>
-              <figure className="mt-5 max-w-2xl">
-                <a href={gallery[0].url} target="_blank" rel="noopener noreferrer" className="block">
-                  <RemotePhoto
-                    url={gallery[0].url}
-                    alt={gallery[0].alt}
-                    seed={gallery[0].id}
-                    sizes="(min-width: 640px) 42rem, 100vw"
-                    className="aspect-16/9 rounded-2xl"
-                  />
-                </a>
-                {gallery[0].caption ? (
-                  <figcaption className="mt-1.5 text-sm leading-6 text-muted">{gallery[0].caption}</figcaption>
-                ) : null}
-              </figure>
-            </div>
+          {landRows.length > 0 || page?.access_note ? (
+            <Group icon="land" title={t(config, "projects.facts_land_title")}>
+              <Rows rows={landRows} />
+              {page?.access_note ? (
+                <p>
+                  <b>{t(config, "ui.offer.fact_access")}</b> · {page.access_note}
+                </p>
+              ) : null}
+            </Group>
+          ) : null}
+
+          {treeRows.length > 0 ? (
+            <Group icon="tree" title={t(config, "projects.facts_trees_title")}>
+              <Rows rows={treeRows} />
+            </Group>
+          ) : null}
+
+          {stockRows.length > 0 ? (
+            <Group icon="chart" title={offersTitle(config)}>
+              <Rows rows={stockRows} />
+            </Group>
+          ) : null}
+
+          {documents.length > 0 ? (
+            <Group icon="doc" title={t(config, "projects.documents_title")}>
+              <ul className="of-tags">
+                {documents.map((label) => (
+                  <li key={label} className="of-pill of-pill--line">
+                    {label}
+                  </li>
+                ))}
+              </ul>
+              <p>{t(config, "projects.documents_text")}</p>
+            </Group>
+          ) : null}
+
+          {/* What AgriZed does on this offer. A property of the offer, so it is read beside the facts. */}
+          {services.length > 0 ? (
+            <Group icon="shield" title={t(config, "projects.services_title")}>
+              <ul className="of-tags">
+                {services.map((label) => (
+                  <li key={label} className="of-pill of-pill--leaf">
+                    {label}
+                  </li>
+                ))}
+              </ul>
+              <p>{t(config, "projects.services_text")}</p>
+            </Group>
           ) : null}
 
           {page?.video_url ? (
-            <div className="max-w-3xl">
-              <h2 className="section-title">{videoTitle}</h2>
-              <div className="mt-4">
+            <Group icon="camera" title={videoTitle} wide>
+              <div className="of-video">
                 <ProjectVideo url={page.video_url} title={`${videoTitle} · ${project.name}`} linkLabel={videoLink} />
               </div>
-            </div>
+            </Group>
           ) : null}
-        </section>
-      ) : null}
 
-      {/* 4 · The facts that decide it, in groups — dense on purpose, against the wide sections around
-          them. Each group wears a head a step above its own values: title and value used to be the same
-          size, the same weight and the same face, so a card of facts had no head at all. */}
-      {groupCount > 0 ? (
-        <section className="mx-auto hidden max-w-6xl px-4 py-9 sm:px-6 md:block">
-          <div className={`grid gap-5 ${factsGrid}`}>
-            {hasLand ? (
-              <FactGroup title={t(config, "projects.facts_land_title")}>
-                <DataList>
-                  {project.total_area_m2 && !areaInHero ? (
-                    <DataRow label={areaLabel}>{formatArea(project.total_area_m2)}</DataRow>
-                  ) : null}
-                  {water ? (
-                    <DataRow label={t(config, "ui.offer.fact_water")} numeric={false}>
-                      {water}
-                    </DataRow>
-                  ) : null}
-                  {irrigation ? (
-                    <DataRow label={t(config, "ui.offer.fact_irrigation")} numeric={false}>
-                      {irrigation}
-                    </DataRow>
-                  ) : null}
-                  {page?.access_note ? (
-                    <DataRow label={t(config, "ui.offer.fact_access")} layout="stacked" numeric={false} className="py-2.5">
-                      {page.access_note}
-                    </DataRow>
-                  ) : null}
-                </DataList>
-              </FactGroup>
-            ) : null}
-
-            {hasTrees ? (
-              <FactGroup title={t(config, "projects.facts_trees_title")}>
-                <DataList>
-                  {project.olive_variety ? (
-                    <DataRow label={t(config, "ui.offer.fact_variety")} numeric={false}>
-                      {project.olive_variety}
-                    </DataRow>
-                  ) : null}
-                  {treeAge ? <DataRow label={t(config, "ui.offer.fact_tree_age")}>{treeAge}</DataRow> : null}
-                  {plantation ? (
-                    <DataRow label={t(config, "ui.offer.fact_plantation_system")} numeric={false}>
-                      {plantation}
-                    </DataRow>
-                  ) : null}
-                  {production ? (
-                    <DataRow label={t(config, "ui.offer.fact_production_status")} numeric={false}>
-                      {production}
-                    </DataRow>
-                  ) : null}
-                </DataList>
-              </FactGroup>
-            ) : null}
-
-            {documents.length > 0 ? (
-              <FactGroup title={t(config, "projects.documents_title")}>
-                <ul className="flex flex-wrap gap-2">
-                  {documents.map((label) => (
-                    <li key={label} className="pill pill-line">
-                      {label}
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-3 text-sm leading-6 text-muted">{t(config, "projects.documents_text")}</p>
-              </FactGroup>
-            ) : null}
-
-            {/* What AgriZed does on this offer is a fact of the offer. It used to be read last, under the
-                form, by someone who had either already filled it in or already left. */}
-            {services.length > 0 ? (
-              <FactGroup title={t(config, "projects.services_title")}>
-                <ul className="flex flex-wrap gap-2">
-                  {services.map((label) => (
-                    <li key={label} className="pill bg-leaf-soft text-sm text-forest">
-                      {label}
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-3 text-sm leading-6 text-muted">{t(config, "projects.services_text")}</p>
-              </FactGroup>
-            ) : null}
-          </div>
-        </section>
-      ) : null}
-
-      {/* 5 · «in the offers it's a separate form, not direct to the form of the other thing» (owner,
-          2026-09-18): this offer's own form, with its own trees and its own price. It is the next thing
-          after the facts — the two buttons that used to stand 144px above it, one of them repeating its
-          title word for word, are gone.
-
-          It is also where the phone's «إحجز الآن» lands, so the section carries the anchor and enough
-          scroll margin to clear the header it scrolls under. */}
-      {/* THE FORM IS A DOOR NOW, NOT A SECTION (owner, 2026-09-22). It used to end this page: eleven
-          fields, a payment question with branches and a figures panel that re-quotes on every answer, under
-          everything the offer publishes. A reader who came to read scrolled past a form they had not asked
-          for; a reader who came to book scrolled past the whole offer to reach it. It lives at
-          /projects/<code>/interest now, and this is the way in. */}
-      {formOpen ? (
-        <section className="mx-auto hidden max-w-6xl px-4 pb-12 sm:px-6 md:block">
-          <div className="card flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-            <div>
-              <h2 className={CARD_TITLE}>{t(config, "offers.form_title")}</h2>
-              <p className="mt-2 leading-7 text-muted">{t(config, "offers.form_intro")}</p>
-            </div>
-            <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
-              {/* «احسب مردودية مشروعك» (2026-10-24, §2). It stands BEFORE the request and not after: a
-                  reader who has not decided yet is the one it was built for, and it needs no account. Drawn
-                  only when the `study` module is open to this reader, which is also where the page behind
-                  it stops — both ends of the door, so «داخلي فقط» shows the owner a link that works and
-                  everyone else no link at all. */}
-              {studyOpen ? (
-                <Link
-                  href={`/projects/${encodeURIComponent(code)}/study`}
-                  className="btn btn-secondary shrink-0 gap-2"
-                >
-                  {t(config, "ui.study.cta")}
-                </Link>
-              ) : null}
-              <Link
-                href={`/projects/${encodeURIComponent(code)}/interest`}
-                className="btn btn-primary shrink-0 gap-2 sm:min-w-56"
-              >
-                {t(config, "offers.submit_label")}
-                <span aria-hidden="true" className="inline-block ltr:-scale-x-100">
-                  ←
-                </span>
-              </Link>
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {/* The «القطع في هذا المشروع» block stood here: a plan of coloured tiles and a grid of parcel cards,
-          both over rows of `public.parcels`. That table has never held a row, so neither has ever rendered
-          against live data, and the owner retired the layer outright («remove the pieces thing»). What a
-          visitor needs in its place — how many trees, how many free — is the panel in the hero above, and
-          `public_offer_stock` returns counts, not tree rows, so there is no per-tree grid to draw.
-
-          What follows is what an offer with no form still owes the reader: how paying works, and the note
-          that travels with every figure. While the form is open it carries both itself. */}
-      {!formOpen ? (
-        <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6">
-          {selling && paymentText ? (
-            <InfoCard title={t(config, "projects.payment_title")}>
+          {/* What an offer with no form still owes the reader: how paying works. While the form is open
+              its own page carries this. */}
+          {!formOpen && selling && paymentText ? (
+            <Group icon="coins" title={t(config, "projects.payment_title")} wide>
               <p>{paymentText}</p>
-            </InfoCard>
+            </Group>
           ) : null}
-          <LegalNotes config={config} />
         </section>
-      ) : null}
+
+        {!formOpen ? (
+          <div className="of-note">
+            <LegalNotes config={config} />
+          </div>
+        ) : null}
+      </div>
     </>
   );
 }
 
-/**
- * The offer's starting price, or null while prices are closed to this visitor (PRJ-03). Per tree first,
- * because the tree is the unit; an offer priced whole falls back to its cash price. Nothing is computed:
- * both amounts are integer millimes the database published, formatted once.
- */
 function offerPrice(
   project: { offered: boolean; min_price_per_tree_millimes: number | null; min_cash_price_millimes: number | null },
   fmt: SiteFormat,
@@ -794,47 +529,36 @@ function offerPrice(
  * cell and broke «4,491 د.ت» in two. The cells are bottom-aligned, so a figure with a prefix and one
  * without still sit on the same line.
  */
-function Figure({
-  value,
-  label,
-  prefix,
-  spelled,
-}: {
-  value: string;
-  label: string;
-  prefix?: string;
-  /** The same amount in words, under the label. Empty on every language but Arabic, and when switched off. */
-  spelled?: string;
-}) {
+/** One small card of facts, with a pictured head. */
+/** The 3D objects of the offer page (public/icons3d/), one per figure and per group. */
+type OfferArt = "tree" | "land" | "pin" | "chart" | "doc" | "shield" | "camera" | "coins" | "drop";
+
+function Group({ icon, title, wide, children }: { icon: OfferArt; title: string; wide?: boolean; children: ReactNode }) {
   return (
-    <div className="stat">
-      {prefix ? <p className="stat-label">{prefix}</p> : null}
-      <p className="stat-figure">{value}</p>
-      <p className="stat-label">{label}</p>
-      {spelled ? <p className="mt-1 text-caption leading-6 text-muted">{spelled}</p> : null}
+    <div className={`of-group ${wide ? "of-group--wide" : ""}`}>
+      <h2 className="of-group__head">
+        <img aria-hidden="true" className="of-group__art" src={`/icons3d/${icon}.webp`} alt="" width={300} height={300} loading="lazy" decoding="async" />
+        {title}
+      </h2>
+      {children}
     </div>
   );
 }
 
-
-/**
- * One named group of facts: the land, the olive trees, the paperwork, the services.
- *
- * The head is written here rather than taken from <SectionHeader level={3}>, which types a level-3 title
- * at 16px in the body font — the same size, weight and face as the values under it, so the card read as a
- * column of equal-weight fragments with no head at all. One colour and one size step separate them.
- * (The shared component is used by the Back Office too, so it is not changed from here.)
- */
-function FactGroup({ title, children }: { title: string; children: ReactNode }) {
+function Rows({ rows }: { rows: { label: string; value: string }[] }) {
+  if (rows.length === 0) return null;
   return (
-    <div className="card p-5 sm:p-6">
-      <h2 className={CARD_TITLE}>{title}</h2>
-      <div className="mt-3">{children}</div>
-    </div>
+    <dl className="of-rows">
+      {rows.map((row) => (
+        <div key={row.label}>
+          <dt>{row.label}</dt>
+          <dd>{row.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
-/** «متوفّر · بئر عميقة», or null when the team stated nothing. The two state words are ui.offer.water_*. */
 function waterText(config: PublicConfig, available: boolean | null, note: string | null): string | null {
   const state =
     available === true
@@ -860,13 +584,4 @@ function chosenLabels(config: PublicConfig, listKey: string, ids: string[] | und
  */
 function plantationLabel(config: PublicConfig, code: string): string {
   return optionsFor(config, "plantation_system").find((option) => option.code === code)?.label ?? code;
-}
-
-function InfoCard({ title, children, id }: { title: string; children: ReactNode; id?: string }) {
-  return (
-    <div id={id} className="card scroll-mt-24 p-5 sm:p-6">
-      <h2 className={CARD_TITLE}>{title}</h2>
-      <div className="mt-3 leading-7 text-ink/80">{children}</div>
-    </div>
-  );
 }

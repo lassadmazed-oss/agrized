@@ -3,6 +3,10 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { Icon } from "@/components/site/icon";
+
+import "@/app/popups.css";
+
 /**
  * The one way the site asks a visitor to pick between a few things: the language (language-switcher.tsx) and
  * how to reach us (call-chooser.tsx). Owner, 2026-10-03/05: «cleaner and hell modern», «something nice and
@@ -122,6 +126,8 @@ export function ChoicePanel({
 }) {
   if (!state || typeof document === "undefined") return null;
 
+  // THE SHELL IS popups.css (`.pp`), in the landing page's hand (owner, 2026-12-11: «i don't like the popup
+  // design overall … it doesn't match our style»). Every caller's rows are `.pp-row`s inside `.pp-rows`.
   return createPortal(
     state.kind === "dropdown" ? (
       <div
@@ -135,16 +141,19 @@ export function ChoicePanel({
           insetInlineEnd: state.inlineEnd,
         }}
         data-choice-panel=""
-        className="lang-pop fixed z-[100] w-72 rounded-2xl border border-line bg-surface p-2 shadow-[var(--shadow-float)]"
+        className="pp pp-drop"
       >
-        <p id={titleId} className="px-3 pb-2 pt-1 text-caption font-semibold text-muted">
-          {dropdownTitle ?? title}
-        </p>
-        <div className="space-y-0.5">{children("dropdown")}</div>
+        <div className="pp-head">
+          <span className="pp-head__pic">{icon}</span>
+          <p id={titleId} className="pp-title">
+            {dropdownTitle ?? title}
+          </p>
+        </div>
+        <div className="pp-rows">{children("dropdown")}</div>
       </div>
     ) : (
       <>
-        <div aria-hidden="true" className="lang-fade fixed inset-0 z-[100] bg-forest-700/45 backdrop-blur-[2px]" />
+        <div aria-hidden="true" className="pp-veil" />
         <div
           ref={panelRef}
           id={panelId}
@@ -152,35 +161,19 @@ export function ChoicePanel({
           aria-modal="true"
           aria-labelledby={titleId}
           data-choice-panel=""
-          className="lang-sheet fixed inset-x-0 bottom-0 z-[101] mx-auto w-full max-w-md rounded-t-[1.75rem] bg-surface px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-18px_40px_-20px_rgb(27_42_31/0.45)]"
+          className="pp pp-sheet"
         >
-          <span aria-hidden="true" className="mx-auto mb-2 block h-1.5 w-10 rounded-full bg-line" />
-          <div className="flex items-center gap-3 px-2 pb-3 pt-1">
-            <span className="grid size-10 place-items-center rounded-full bg-leaf-soft text-forest">{icon}</span>
-            <p id={titleId} className="flex-1 text-lg font-semibold text-ink">
+          <span aria-hidden="true" className="pp-grab" />
+          <div className="pp-head">
+            <span className="pp-head__pic">{icon}</span>
+            <p id={titleId} className="pp-title">
               {title}
             </p>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={closeLabel}
-              className="grid size-10 place-items-center rounded-full text-muted hover:bg-paper"
-            >
-              <svg
-                viewBox="0 0 20 20"
-                aria-hidden="true"
-                focusable="false"
-                className="size-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-              >
-                <path d="m5 5 10 10M15 5 5 15" />
-              </svg>
+            <button type="button" onClick={onClose} aria-label={closeLabel} className="pp-close">
+              <Icon name="close" />
             </button>
           </div>
-          <div className="space-y-1">{children("sheet")}</div>
+          <div className="pp-rows">{children("sheet")}</div>
         </div>
       </>
     ),

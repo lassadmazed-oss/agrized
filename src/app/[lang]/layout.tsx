@@ -4,14 +4,17 @@ import { notFound } from "next/navigation";
 
 import { NavigationVeil } from "@/components/site/navigation-veil";
 import { ServiceWorker } from "@/components/site/service-worker";
+import { TabletViewport } from "@/components/site/tablet-viewport";
 import { formatUnits, getPublicConfig, pickTexts, settingText, t } from "@/lib/config";
 import { TextProvider } from "@/lib/i18n/client";
 import { isLocale, LOCALE_DIR, LOCALES, OG_LOCALE } from "@/lib/i18n/locales";
 import { SITE_ORIGIN } from "@/lib/site-origin";
 
-import { markazi, plexArabic } from "../fonts";
+import { alexandria, latinSans, markazi, plexArabic } from "../fonts";
 
 import "../globals.css";
+// What French, German, Italian and English need that Arabic does not; every rule in it is scoped to them.
+import "../latin.css";
 
 /**
  * THE SITE'S ROOT, ONE PER LANGUAGE (0109, owner 2026-10-03). Every public page lives under `[lang]`: the
@@ -84,8 +87,11 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   const config = await getPublicConfig(lang);
 
   return (
-    <html lang={lang} dir={LOCALE_DIR[lang]} className={`${plexArabic.variable} ${markazi.variable}`}>
+    <html lang={lang} dir={LOCALE_DIR[lang]} className={`${plexArabic.variable} ${markazi.variable} ${alexandria.variable} ${latinSans.variable}`}>
       <body className="min-h-dvh bg-paper font-sans text-ink antialiased">
+        {/* First in the body, before anything that can be laid out: on a tablet it asks the browser for the
+            desktop's width (tablet-viewport.tsx). */}
+        <TabletViewport />
         {/* The language, the units a figure is followed by, and the few words every screen shares — for the
             Client Components. A page adds its own words with <Texts prefixes>. The error screen's words ride
             here too: (public)/error.tsx is a client boundary that replaces the page, so no page can hand them

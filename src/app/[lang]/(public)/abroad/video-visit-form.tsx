@@ -12,6 +12,8 @@ import type { VideoDay } from "@/lib/abroad";
 
 import { requestVideoVisit } from "./actions";
 import { VIDEO_VISIT_IDLE, type VideoVisitState } from "./video-visit-state";
+import { PhoneField } from "@/components/site/phone-field";
+import { Icon } from "@/components/site/icon";
 
 /**
  * «اختار موعدك» — the live video visit, booked in the visitor's own time.
@@ -56,9 +58,7 @@ export function VideoVisitForm({
     return (
       <div role="status" className="flex flex-col items-center gap-3 py-6 text-center">
         <span className="grid size-16 place-items-center rounded-full bg-leaf-soft text-forest">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="size-8" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m5 12.5 4.2 4.2L19 7" />
-          </svg>
+          <Icon name="check" className="size-8" />
         </span>
         <h3 className="font-display text-2xl font-bold text-forest">{t("ui.abroad.done_title")}</h3>
         <p className="max-w-md leading-7 text-ink/80">{t("ui.abroad.done_text", { when, no: state.requestNo })}</p>
@@ -116,19 +116,13 @@ export function VideoVisitForm({
           <label htmlFor="vv-whatsapp" className="label">
             {t("ui.abroad.whatsapp_label")}
           </label>
-          <input
+          <PhoneField
             id="vv-whatsapp"
             name="whatsapp"
-            type="tel"
-            dir="ltr"
-            inputMode="tel"
-            autoComplete="tel"
             required
-            placeholder="+33 6 12 34 56 78"
             defaultValue={typed?.whatsapp}
             aria-invalid={error?.field === "whatsapp" || undefined}
             aria-describedby="vv-whatsapp-hint"
-            className="field text-left"
           />
           <p id="vv-whatsapp-hint" className="mt-2 text-caption text-muted">
             {t("ui.abroad.whatsapp_hint")}

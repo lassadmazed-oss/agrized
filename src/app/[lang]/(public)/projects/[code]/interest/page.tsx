@@ -12,6 +12,7 @@ import { perDayRule, perDayTexts } from "@/lib/per-day-copy";
 import { findProject, getProjectQuote, getPublicProjects, publicMode } from "@/lib/public-projects";
 
 import { OfferInterestForm, type OfferChoice } from "../offer-interest-form";
+import { Icon } from "@/components/site/icon";
 
 /**
  * The offer's interest form, on a page of its own (owner, 2026-09-22: «in the project details I don't want
@@ -118,10 +119,8 @@ export default async function OfferInterestPage({
         href={`/projects/${encodeURIComponent(code)}`}
         className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-xl text-label font-semibold text-forest hover:bg-leaf-soft"
       >
-        {/* Drawn pointing right, the way back on an RTL page; mirrored where the page reads left to right. */}
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 ltr:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M4 12h16m0 0-6-6m6 6-6 6" />
-        </svg>
+        {/* The arrow file points left; turned to point right, the way back on an RTL page, and left again elsewhere. */}
+        <Icon name="arrow" className="size-5 -scale-x-100 ltr:scale-x-100" />
         <span className="truncate">{backLabel}</span>
       </Link>
 
@@ -132,6 +131,7 @@ export default async function OfferInterestPage({
         <OfferInterestForm
           studyId={studyId}
           showMoneyWords={settingBool(config, "money.show_words")}
+          allowInternationalPhone={settingBool(config, "lead.allow_international_phone")}
           prefill={prefill}
           projectId={project.id}
           projectName={project.name}

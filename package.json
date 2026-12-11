@@ -18,13 +18,14 @@
     "photos:olive": "node --network-family-autoselection-attempt-timeout=3000 --env-file=.env scripts/seed-olive-photos.mjs",
     "demo:workflow": "node --network-family-autoselection-attempt-timeout=3000 --env-file=.env scripts/seed-workflow-demo.mjs",
     "i18n:check": "node --network-family-autoselection-attempt-timeout=3000 --env-file=.env scripts/i18n-check.mjs",
+    "showcase:diff": "node scripts/showcase-diff.mjs",
     "brand:icons": "node --network-family-autoselection-attempt-timeout=3000 scripts/brand-icons.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.116.0",
     "libphonenumber-js": "^1.13.13",
-    "next": "^16.4.3",
+    "next": "^16.4.6",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "server-only": "^0.0.1",

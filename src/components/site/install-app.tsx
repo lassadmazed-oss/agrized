@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Icon } from "@/components/site/icon";
 
 /**
  * «ثبّت التطبيق» — the button that installs AgriZed onto the phone's home screen (owner, 2026-10-03: «add an
@@ -86,11 +87,5 @@ export function InstallApp({ title, note, cta }: { title: string; note: string; 
 
 /** A phone with an arrow coming down into it: installing, drawn rather than named. */
 function PhoneGlyph({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden className={className}>
-      <rect x="6" y="2.5" width="12" height="19" rx="2.6" strokeLinejoin="round" />
-      <path d="M12 7.5v6.5m0 0 2.4-2.4M12 14l-2.4-2.4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M10.4 18.4h3.2" strokeLinecap="round" />
-    </svg>
-  );
+  return <Icon name="install" className={className} />;
 }

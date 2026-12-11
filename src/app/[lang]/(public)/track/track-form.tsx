@@ -7,6 +7,7 @@ import { useT } from "@/lib/i18n/client";
 
 import { lookupRequest } from "./actions";
 import { PhoneSentence, TRACK_INITIAL, TrackResult, type TrackState } from "./track-result";
+import { PhoneField } from "@/components/site/phone-field";
 
 /*
  * The two fields that prove a demand is yours, and the answer under them.
@@ -107,19 +108,7 @@ export function TrackForm(props: TrackFormProps) {
         <label htmlFor="phone" className="label">
           {props.phoneLabel}
         </label>
-        <input
-          id="phone"
-          name="phone"
-          type="tel"
-          dir="ltr"
-          inputMode="tel"
-          autoComplete="tel"
-          maxLength={30}
-          required
-          defaultValue={state.phone}
-          placeholder="98 124 111"
-          className="field text-left"
-        />
+        <PhoneField id="phone" name="phone" required defaultValue={state.phone} placeholder="98 124 111" />
         <p className="mt-2 text-caption leading-6 text-muted">{props.phoneHint}</p>
       </div>
 

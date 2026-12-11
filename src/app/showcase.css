@@ -1,0 +1,1112 @@
+/* =================================================================================================
+ * THE SHOWCASE (owner, 2026-12-11, from the four-band reference)
+ *
+ * The offers carousel and the clients' words, plus the sheet of paper all four bands stand on. The two
+ * bands between them («4 خطوات» and the figures band) are drawn by stage.css.
+ *
+ * ONE UNIT. Every length below is a number of REFERENCE pixels times `--u`. The reference is 1024 wide,
+ * so at a 1024 viewport `--u` is exactly 1px and the page can be laid over the drawing and measured
+ * (scripts/showcase-diff.mjs does that, and its report is how every number here was settled). Wider
+ * screens scale the whole composition up and stop at 1.5; a phone takes a fixed unit and restacks.
+ *
+ * DEPTH IS TRAVEL, NOT SHADOW. Each band holds planes that move different distances for the same
+ * pointer and the same scroll: the folds of light barely, the far leaves a little, the cards not at all,
+ * the near leaves the most — and the near leaves are also the most blurred, so the eye reads the
+ * difference as distance. Three movers, kept on three different properties so they never fight:
+ *
+ *   · the SCROLL moves `translate`, through a view() timeline — the compositor does it, no script;
+ *   · the POINTER moves `transform`, through --px / --py (−1…1) written by showcase-scene.tsx;
+ *   · the leaf's own slow SWAY is on the picture inside the plane.
+ *
+ * THE REST STATE IS THE DRAWING. Every animation below is `both` from a hidden or shifted state TO the
+ * declared one, so a browser without view() timelines, a reader who asked for less motion, and the
+ * measuring script (`data-still`) all get the composition exactly as drawn.
+ * ============================================================================================== */
+
+.showcase-flow {
+  --u: 1.2px;
+  --px: 0;
+  --py: 0;
+  --shw-forest: #123d22;
+  --shw-green: #1c5a2e;
+  --shw-ink: #1d2b21;
+  --shw-soft: #5f5d58;
+  --shw-faint: #8f8d89;
+  --shw-ground: #fbf8f1;
+  --shw-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  isolation: isolate;
+  /* `clip`, not `hidden`: it trims the leaves that hang past the screen's edge without making this box a
+     scroll container, so view() timelines inside still measure against the page. */
+  overflow-x: clip;
+  background: var(--shw-ground);
+  font-family: var(--font-showcase), var(--font-sans);
+  color: var(--shw-ink);
+}
+/* The drawing's own composition starts at the drawing's own width. Below it one unit of a 1024 design is
+   under a pixel and its small print (ten and a half units) stops being print, so a narrower screen keeps
+   the fixed unit and restacks instead — see the end of this file. */
+@media (min-width: 64rem) {
+  .showcase-flow {
+    --u: min(100vw / 1024, 1.5px);
+  }
+}
+
+/* the folds of light ---------------------------------------------------------------------------- */
+.showcase-flow__silk {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.showcase-flow__silk--a {
+  /* The warm troughs between the folds: wide, flat ellipses, each a touch darker than the ground. */
+  background:
+    radial-gradient(75% 5.5% at 28% 30.4%, rgb(231 222 203 / 0.6) 0%, transparent 100%),
+    radial-gradient(70% 4.5% at 74% 52.6%, rgb(233 225 207 / 0.62) 0%, transparent 100%),
+    radial-gradient(60% 5% at 12% 79%, rgb(233 226 208 / 0.5) 0%, transparent 100%),
+    radial-gradient(70% 6% at 60% 97%, rgb(232 224 205 / 0.55) 0%, transparent 100%);
+}
+.showcase-flow__silk--b {
+  /* The crests: light catching the top of each fold, offset from its trough. */
+  background:
+    radial-gradient(60% 3.5% at 62% 27.6%, rgb(255 255 255 / 0.95) 0%, transparent 100%),
+    radial-gradient(55% 3% at 34% 50.4%, rgb(255 255 255 / 0.9) 0%, transparent 100%),
+    radial-gradient(60% 3.5% at 66% 71.6%, rgb(255 255 255 / 0.9) 0%, transparent 100%),
+    radial-gradient(50% 4% at 30% 90%, rgb(255 255 255 / 0.85) 0%, transparent 100%);
+}
+
+/* a band ---------------------------------------------------------------------------------------- */
+.showcase-band {
+  position: relative;
+  /* The band names its own passage through the screen, so everything inside can be timed against the
+     band rather than against itself — a card inside the sideways scroller has no view() of its own. */
+  view-timeline: --shw-band block;
+}
+
+/* the head -------------------------------------------------------------------------------------- */
+.showcase-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding-inline: calc(20 * var(--u));
+}
+
+.showcase-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(7 * var(--u));
+  height: calc(27 * var(--u));
+  /* The picture sits at the start (the right, in Arabic), close to the rim; the words get the longer side. */
+  padding-inline: calc(7 * var(--u)) calc(15 * var(--u));
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f5f7dc 0%, #eef1cb 100%);
+  border: 1px solid rgb(120 150 70 / 0.22);
+  box-shadow:
+    0 calc(3 * var(--u)) calc(10 * var(--u)) rgb(120 150 70 / 0.1),
+    inset 0 1px 0 rgb(255 255 255 / 0.85);
+  font-size: calc(11.4 * var(--u));
+  font-weight: 600;
+  line-height: 1;
+  color: #0b1d07;
+  white-space: nowrap;
+}
+.showcase-pill__icon {
+  width: calc(16.5 * var(--u));
+  height: calc(16.5 * var(--u));
+  object-fit: contain;
+  flex: none;
+}
+
+.showcase-title {
+  margin: calc(8 * var(--u)) 0 0;
+  font-size: calc(23 * var(--u));
+  font-weight: 700;
+  line-height: calc(28 * var(--u));
+  color: #12331f;
+  text-wrap: balance;
+}
+
+.showcase-lead {
+  margin: calc(10 * var(--u)) 0 0;
+  font-size: calc(13.5 * var(--u));
+  font-weight: 400;
+  line-height: calc(20 * var(--u));
+  color: #3f3d38;
+  text-wrap: balance;
+}
+
+/* the leaves ------------------------------------------------------------------------------------ */
+.showcase-leaf {
+  --mx: 0px;
+  --my: 0px;
+  --rot: 0deg;
+  --travel: 0px;
+  position: absolute;
+  z-index: 1;
+  display: block;
+  pointer-events: none;
+  transform: translate3d(calc(var(--px) * var(--mx)), calc(var(--py) * var(--my)), 0) rotate(var(--rot));
+  transition: transform 1100ms var(--shw-ease);
+  will-change: transform, translate;
+}
+.showcase-leaf img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: var(--stem, 50% 100%);
+  animation: showcase-sway var(--sway, 8s) ease-in-out infinite alternate;
+}
+/* In front of the cards: the plane that sells the depth. */
+.showcase-leaf--near {
+  z-index: 4;
+}
+/* THE THIRD DEPTH (owner, 2026-12-11: «i love the base level but add more blured leefs to show closer
+   and more fast stuff»). What is nearer the lens is larger, further out of focus and crosses the view
+   faster: three planes — far and soft behind the cards, the base in front of them, and these against the
+   glass. The blur is in the picture itself, never a filter on a moving layer. Each still comes in from an
+   edge, and each keeps to a margin: a leaf this soft over a price would only be a smudge on it. */
+.showcase-leaf--front {
+  z-index: 5;
+  opacity: 0.92;
+}
+
+@keyframes showcase-sway {
+  from {
+    transform: rotate(-1.6deg) translate3d(0, 0, 0);
+  }
+  to {
+    transform: rotate(2.2deg) translate3d(0, calc(-3 * var(--u)), 0);
+  }
+}
+@keyframes showcase-drift {
+  from {
+    translate: 0 var(--travel);
+  }
+  to {
+    translate: 0 calc(var(--travel) * -1);
+  }
+}
+
+/* the sideways rail ------------------------------------------------------------------------------ */
+.showcase-rail {
+  --per: 3;
+  --gap: calc(13 * var(--u));
+  position: relative;
+  z-index: 3;
+  /* Its own formatting context: the track below is pulled out by negative margins, and without this they
+     would collapse through the rail and move it — and the arrows, which are placed against it — upward. */
+  display: flow-root;
+  margin-inline: auto;
+}
+.showcase-rail__track {
+  /* A card's shadow is wider than the card, and a scroller cuts what leaves it. The track is therefore
+     padded on every side by the shadow's reach and pulled back out by the same amount, so the cards sit
+     exactly where the rail says and their shadows still fall on the paper.
+     Sideways the reach is exactly one gap, no more: a wider one would show the edge of the next card in
+     it, and the drawing shows three cards, not three and a sliver. */
+  --bleed-x: var(--gap);
+  --bleed-top: calc(18 * var(--u));
+  --bleed-bottom: calc(40 * var(--u));
+  display: flex;
+  gap: var(--gap);
+  margin: calc(var(--bleed-top) * -1) calc(var(--bleed-x) * -1) calc(var(--bleed-bottom) * -1);
+  padding: var(--bleed-top) var(--bleed-x) var(--bleed-bottom);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--bleed-x);
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* While the row is moving, a card leaving it thins out over the last gap instead of being cut by a
+     straight edge. At rest only shadow stands in that strip, and a shadow fading is what a shadow does. */
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--bleed-x),
+    #000 calc(100% - var(--bleed-x)),
+    transparent 100%
+  );
+}
+.showcase-rail__track::-webkit-scrollbar {
+  display: none;
+}
+.showcase-rail__track[data-dragging] {
+  scroll-snap-type: none;
+  cursor: grabbing;
+  user-select: none;
+}
+.showcase-rail__slide {
+  flex: none;
+  width: calc((100% - var(--gap) * (var(--per) - 1)) / var(--per));
+  scroll-snap-align: start;
+  display: flex;
+  /* Each card leans about its own centre, so the vanishing point is the slide's and not the row's. */
+  perspective: calc(900 * var(--u));
+}
+.showcase-rail__slide > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.showcase-rail__arrow {
+  position: absolute;
+  z-index: 5;
+  top: var(--arrow-top, 50%);
+  display: grid;
+  place-items: center;
+  width: calc(34 * var(--u));
+  height: calc(34 * var(--u));
+  border-radius: 50%;
+  border: 0;
+  background: #fff;
+  color: #1b2a1f;
+  box-shadow:
+    0 calc(1 * var(--u)) calc(2 * var(--u)) rgb(60 50 30 / 0.08),
+    0 calc(6 * var(--u)) calc(18 * var(--u)) rgb(60 50 30 / 0.14);
+  cursor: pointer;
+  transition:
+    transform 300ms var(--shw-ease),
+    box-shadow 300ms var(--shw-ease),
+    opacity 300ms;
+}
+.showcase-rail__arrow svg {
+  width: calc(13 * var(--u));
+  height: calc(13 * var(--u));
+}
+.showcase-rail__arrow--left {
+  left: calc(-53 * var(--u));
+}
+.showcase-rail__arrow--right {
+  right: calc(-50 * var(--u));
+}
+.showcase-rail__arrow:hover {
+  transform: scale(1.1);
+  box-shadow:
+    0 calc(2 * var(--u)) calc(4 * var(--u)) rgb(60 50 30 / 0.1),
+    0 calc(10 * var(--u)) calc(26 * var(--u)) rgb(60 50 30 / 0.2);
+}
+.showcase-rail__arrow:active {
+  transform: scale(0.96);
+}
+.showcase-rail__arrow:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
+}
+
+.showcase-dots {
+  /* The reference lights the FIRST dot on the left and counts rightwards, whatever the page's direction. */
+  direction: ltr;
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(9 * var(--u));
+  height: calc(9 * var(--u));
+}
+.showcase-dot {
+  position: relative;
+  width: calc(6.5 * var(--u));
+  height: calc(6.5 * var(--u));
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #dcd9cf;
+  cursor: pointer;
+  transition:
+    width 350ms var(--shw-ease),
+    height 350ms var(--shw-ease),
+    background-color 350ms;
+}
+/* The dot is six pixels; the finger is not. The target is the invisible square around it. */
+.showcase-dot::before {
+  content: "";
+  position: absolute;
+  inset: calc(-9 * var(--u)) calc(-4 * var(--u));
+}
+.showcase-dot[aria-current="true"] {
+  width: calc(8.5 * var(--u));
+  height: calc(8.5 * var(--u));
+  background: #1a522d;
+}
+
+/* a glass card ---------------------------------------------------------------------------------- */
+.showcase-card {
+  --tx: 0;
+  --ty: 0;
+  --lift: 0px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: calc(15 * var(--u));
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.62) 0%, rgb(255 255 255 / 0.4) 100%);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.7),
+    0 calc(2 * var(--u)) calc(6 * var(--u)) rgb(110 96 60 / 0.05),
+    0 calc(14 * var(--u)) calc(30 * var(--u)) calc(-8 * var(--u)) rgb(110 96 60 / 0.16);
+  transform: translate3d(0, var(--lift), 0) rotateX(calc(var(--ty) * -2.6deg)) rotateY(calc(var(--tx) * 3.4deg));
+  transform-style: preserve-3d;
+  transition:
+    transform 500ms var(--shw-ease),
+    box-shadow 500ms var(--shw-ease);
+}
+@media (hover: hover) {
+  .showcase-card:hover {
+    --lift: calc(-5 * var(--u));
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.85),
+      0 calc(4 * var(--u)) calc(10 * var(--u)) rgb(110 96 60 / 0.07),
+      0 calc(26 * var(--u)) calc(46 * var(--u)) calc(-12 * var(--u)) rgb(90 78 44 / 0.28);
+  }
+}
+/* The light that crosses a card as the pointer does — a soft highlight that follows --tx/--ty. */
+.showcase-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    calc(220 * var(--u)) circle at calc(50% + var(--tx) * 45%) calc(40% + var(--ty) * 45%),
+    rgb(255 255 255 / 0.34),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 500ms;
+}
+@media (hover: hover) {
+  .showcase-card:hover::after {
+    opacity: 1;
+  }
+}
+
+/* =================================================================================================
+ * BAND 1 · THE OFFERS
+ * The drawing, measured: band 0–470. Pill 24–51. Title ink 61–88, lead ink 101–118. Three cards of
+ * 282⅔ with 13 between, x 76½–950½, y 138–430. Arrows 34 wide, centred on y 262, at x 24 and 966. Dots
+ * centred on y 454½.
+ *
+ * Inside a card (from its own top): photograph 0–143 · chip at 15, 16 in from the far edge, 22 high ·
+ * name ink 159–174 · grey line ink 178–191 · the three figures 206–250, split at 99 / 95 / 88 · the
+ * button 256–283, 15 in from the far edge · 9 of glass under it.
+ * ============================================================================================== */
+.showcase-offers {
+  padding-block: calc(24 * var(--u)) calc(11 * var(--u));
+  min-height: calc(470 * var(--u));
+}
+.showcase-offers .showcase-rail {
+  width: calc(874 * var(--u));
+  /* The drawing's row is a pixel and a half right of centre. */
+  left: calc(1.5 * var(--u));
+  margin-top: calc(20.5 * var(--u));
+  --arrow-top: calc(107 * var(--u));
+}
+.showcase-offers .showcase-dots {
+  margin-top: calc(20 * var(--u));
+}
+
+.showcase-offer {
+  color: inherit;
+  text-decoration: none;
+  min-height: calc(292 * var(--u));
+  /* The drawn card warms toward its foot: the glass picks up the paper under the button. */
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.62) 0%, rgb(255 255 255 / 0.5) 62%, rgb(246 239 226 / 0.55) 100%);
+}
+.showcase-offer__photo {
+  position: relative;
+  height: calc(143 * var(--u));
+  flex: none;
+  overflow: hidden;
+  border-radius: calc(15 * var(--u)) calc(15 * var(--u)) 0 0;
+  background: #dfe6d2;
+}
+.showcase-offer__photo :is(img, picture, span) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.showcase-offer__photo img {
+  transition: transform 1400ms var(--shw-ease);
+}
+@media (hover: hover) {
+  .showcase-offer:hover .showcase-offer__photo img {
+    transform: scale(1.07);
+  }
+}
+
+.showcase-chip {
+  position: absolute;
+  inset-block-start: calc(15 * var(--u));
+  inset-inline-end: calc(16 * var(--u));
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--u));
+  height: calc(22 * var(--u));
+  padding-inline: calc(9 * var(--u)) calc(7 * var(--u));
+  border-radius: 999px;
+  background: rgb(38 101 44 / 0.97);
+  color: #e0f6de;
+  font-size: calc(9.6 * var(--u));
+  font-weight: 600;
+  line-height: 1;
+  box-shadow: 0 calc(3 * var(--u)) calc(10 * var(--u)) rgb(8 40 18 / 0.28);
+  transition: transform 500ms var(--shw-ease);
+}
+/* Lifted off the photograph while the card leans, so it slides over the picture — and only then: at rest
+   a lifted box is a box drawn a pixel too big and a few pixels off, which is not the drawing. */
+@media (hover: hover) {
+  .showcase-card:hover .showcase-chip {
+    transform: translateZ(calc(26 * var(--u)));
+  }
+  .showcase-card:hover .showcase-voice__face {
+    transform: translateZ(calc(30 * var(--u)));
+  }
+}
+.showcase-chip img {
+  width: calc(8 * var(--u));
+  height: calc(10.5 * var(--u));
+  object-fit: contain;
+}
+
+.showcase-offer__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 0 calc(16 * var(--u)) calc(9 * var(--u));
+}
+.showcase-offer__name {
+  margin: calc(11 * var(--u)) 0 0;
+  font-size: calc(12 * var(--u));
+  font-weight: 700;
+  line-height: calc(20 * var(--u));
+  color: #0e1e14;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.showcase-offer__kind {
+  margin: calc(3 * var(--u)) 0 0;
+  font-size: calc(9.6 * var(--u));
+  line-height: calc(15 * var(--u));
+  color: #7b7974;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-height: calc(15 * var(--u));
+}
+
+/* The three figures. Read from the start: the price, the count, the size — 99, 95 and 88 wide in the
+   drawing, with a hairline between. The row bleeds to the card's edges so the hairlines stand where the
+   drawing has them. */
+.showcase-facts {
+  display: grid;
+  grid-template-columns: 99fr 95fr 88fr;
+  margin: calc(14 * var(--u)) calc(-16 * var(--u)) 0;
+  height: calc(44 * var(--u));
+}
+/* An offer with a figure missing shares the row evenly among the ones it has. */
+.showcase-facts[data-count="2"] {
+  grid-template-columns: 1fr 1fr;
+}
+.showcase-facts[data-count="1"] {
+  grid-template-columns: 1fr;
+}
+.showcase-fact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding-top: calc(5.5 * var(--u));
+  text-align: center;
+}
+.showcase-fact + .showcase-fact {
+  background: linear-gradient(rgb(27 42 31 / 0.11), rgb(27 42 31 / 0.11)) no-repeat;
+  background-size: 1px calc(36 * var(--u));
+  background-position: right calc(5 * var(--u));
+}
+[dir="ltr"] .showcase-fact + .showcase-fact {
+  background-position: left calc(5 * var(--u));
+}
+
+/* the price: the one figure in the card that is read first */
+.showcase-fact--price {
+  align-items: flex-start;
+  padding-inline-start: calc(16 * var(--u));
+}
+.showcase-fact__note {
+  margin-top: calc(1.5 * var(--u));
+  font-size: calc(7.2 * var(--u));
+  line-height: calc(9 * var(--u));
+  color: var(--shw-faint);
+  white-space: nowrap;
+}
+.showcase-fact__price {
+  margin-top: calc(1 * var(--u));
+  font-size: calc(14 * var(--u));
+  font-weight: 700;
+  line-height: calc(18 * var(--u));
+  color: #17341f;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  /* A figure reads in its own direction, not the page's: «2,500 DT» left to right, «2 500 د.ت» right to
+     left. The first strong letter decides, which is what `plaintext` means. */
+  unicode-bidi: plaintext;
+}
+
+/* the count: three short lines that share one starting edge, the group centred in its column */
+.showcase-fact__group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.showcase-fact__top {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  height: calc(12 * var(--u));
+  font-size: calc(10.3 * var(--u));
+  font-weight: 500;
+  color: #5d5b56;
+  line-height: 1;
+}
+.showcase-fact__top img {
+  width: calc(11 * var(--u));
+  height: calc(11 * var(--u));
+  object-fit: contain;
+}
+.showcase-fact__label {
+  margin-top: calc(5 * var(--u));
+  font-size: calc(10.1 * var(--u));
+  line-height: calc(10 * var(--u));
+  color: #5e5c57;
+  white-space: nowrap;
+}
+.showcase-fact__value {
+  font-size: calc(9.9 * var(--u));
+  font-weight: 700;
+  line-height: calc(10 * var(--u));
+  color: #243026;
+  white-space: nowrap;
+  unicode-bidi: plaintext;
+  /* Centred under the label, as drawn — the two lines above it share their starting edge. */
+  align-self: center;
+}
+
+/* the size, under its small tree */
+.showcase-fact__badge {
+  width: calc(17 * var(--u));
+  height: calc(17 * var(--u));
+  margin-top: calc(-1.5 * var(--u));
+  object-fit: contain;
+}
+.showcase-fact__text {
+  margin-top: calc(3.5 * var(--u));
+  font-size: calc(11.2 * var(--u));
+  line-height: calc(12 * var(--u));
+  color: #615f5a;
+  white-space: nowrap;
+}
+
+.showcase-offer__go {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(7.5 * var(--u));
+  height: calc(27 * var(--u));
+  margin-top: calc(6 * var(--u));
+  margin-inline-end: calc(-1 * var(--u));
+  padding-inline: calc(10.5 * var(--u)) calc(11 * var(--u));
+  border-radius: 999px;
+  border: 1px solid rgb(28 90 46 / 0.45);
+  background: rgb(248 245 235 / 0.7);
+  font-size: calc(8.3 * var(--u));
+  font-weight: 600;
+  line-height: 1;
+  color: #223526;
+  transition:
+    background-color 300ms,
+    color 300ms,
+    border-color 300ms;
+}
+.showcase-offer__go svg {
+  width: calc(8 * var(--u));
+  height: calc(8 * var(--u));
+  transition: transform 300ms var(--shw-ease);
+}
+[dir="ltr"] .showcase-offer__go svg {
+  transform: scaleX(-1);
+}
+@media (hover: hover) {
+  .showcase-offer:hover .showcase-offer__go {
+    background: var(--shw-green);
+    border-color: var(--shw-green);
+    color: #fff;
+  }
+  [dir="rtl"] .showcase-offer:hover .showcase-offer__go svg {
+    transform: translateX(calc(-3 * var(--u)));
+  }
+  [dir="ltr"] .showcase-offer:hover .showcase-offer__go svg {
+    transform: scaleX(-1) translateX(calc(-3 * var(--u)));
+  }
+}
+
+/* the leaves of band 1 — positions are the reference's, in its own pixels.
+   EVERY ONE COMES IN FROM AN EDGE (owner, 2026-12-11: «the leaf root is growing from nowhere, i dont like
+   that at all»). A leaf is placed so that its stem leaves the screen: the eye then supplies the branch it
+   hangs from. None floats in the middle of the paper, and none has its stem faded out to hide where it ends. */
+.showcase-leaf--o-tr {
+  /* the twig reaching in from the top right corner: three leaves, the largest pointing at the title */
+  top: calc(-30 * var(--u));
+  right: calc(-52 * var(--u));
+  width: calc(250 * var(--u));
+  --mx: -22px;
+  --my: 12px;
+  --travel: calc(24 * var(--u));
+  --stem: 92% 4%;
+  --sway: 9s;
+}
+.showcase-leaf--o-r1 {
+  /* a lower leaf of the same branch, hanging down the right edge — closer to the eye, softer */
+  top: calc(86 * var(--u));
+  right: calc(-58 * var(--u));
+  width: calc(132 * var(--u));
+  --rot: 168deg;
+  --mx: -36px;
+  --my: 20px;
+  --travel: calc(42 * var(--u));
+  --stem: 8% 92%;
+  --sway: 7s;
+}
+.showcase-leaf--o-tl {
+  /* far, small and soft: a leaf coming in over the left edge at the height of the title */
+  top: calc(50 * var(--u));
+  left: calc(-22 * var(--u));
+  width: calc(102 * var(--u));
+  --rot: -4deg;
+  --mx: 16px;
+  --my: 9px;
+  --travel: calc(16 * var(--u));
+  --stem: 6% 94%;
+  --sway: 10s;
+}
+.showcase-leaf--o-l {
+  top: calc(112 * var(--u));
+  left: calc(-52 * var(--u));
+  width: calc(84 * var(--u));
+  --rot: 38deg;
+  --mx: 28px;
+  --my: 15px;
+  --travel: calc(32 * var(--u));
+  --stem: 6% 94%;
+  --sway: 11s;
+}
+.showcase-leaf--o-br {
+  /* two tips coming in over the right edge beside the last card's foot */
+  top: calc(338 * var(--u));
+  right: calc(-104 * var(--u));
+  width: calc(196 * var(--u));
+  --rot: 14deg;
+  --mx: -44px;
+  --my: 24px;
+  --travel: calc(54 * var(--u));
+  --stem: 96% 92%;
+  --sway: 8.5s;
+}
+.showcase-leaf--o-f1 {
+  /* low on the left edge, under the arrow: only its tip is ever on the sheet */
+  top: calc(350 * var(--u));
+  left: calc(-156 * var(--u));
+  width: calc(250 * var(--u));
+  --rot: 16deg;
+  --mx: 64px;
+  --my: 34px;
+  --travel: calc(84 * var(--u));
+  --stem: 6% 92%;
+  --sway: 6.5s;
+}
+.showcase-leaf--o-f2 {
+  /* The nearest leaves of the twig, in from the RIGHT edge of the screen and wholly under the band's top.
+     Not from the band's top edge: on the real page that edge is the foot of the hero, not an edge of the
+     screen, and a leaf hung from it lay across the hero's last line of words. */
+  top: calc(10 * var(--u));
+  right: calc(-166 * var(--u));
+  width: calc(236 * var(--u));
+  --mx: -58px;
+  --my: 30px;
+  --travel: calc(78 * var(--u));
+  --stem: 92% 4%;
+  --sway: 7.5s;
+}
+
+/* =================================================================================================
+ * BAND 4 · THE CLIENTS' WORDS
+ * The drawing, measured: band 1140–1536. Pill 1162–1190. Title ink 1198–1233. Three cards of 302⅓ with
+ * 13½ between, x 45–979, y 1248–1393. Dots centred on y 1430, then a hundred pixels of paper for the
+ * leaves.
+ *
+ * Inside a card (from its own top and its start edge): portrait 58 wide at 22 / 18 · two lines of
+ * twenty, the first starting at 31½, 28 from the portrait · the mark 16 × 13 at 27, 21 in from the far
+ * edge · stars 70 wide, 26 in, centred on 107 · the name 21½ from the stars, on the same line · what the
+ * person does, a line lower · 11 of glass under it.
+ * ============================================================================================== */
+.showcase-voices {
+  /* The last band's leaves grow up from under the sheet's bottom edge — and stop there. Whatever follows
+     the showcase on the page is not paper of ours to lay leaves on. Only the bottom is cut. */
+  clip-path: inset(-9999px -9999px 0 -9999px);
+  padding-block: calc(22 * var(--u)) calc(101.25 * var(--u));
+  min-height: calc(396 * var(--u));
+}
+.showcase-voices .showcase-title {
+  /* The drawing sets this headline a shade smaller than the first one. */
+  font-size: calc(22.2 * var(--u));
+  line-height: calc(34 * var(--u));
+  margin-top: calc(7 * var(--u));
+}
+.showcase-voices .showcase-rail {
+  width: calc(934 * var(--u));
+  margin-top: calc(17.25 * var(--u));
+  --gap: calc(13.5 * var(--u));
+}
+.showcase-voices .showcase-dots {
+  margin-top: calc(32.5 * var(--u));
+}
+
+.showcase-voice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* As tall as the portrait, or as the words when a narrow card needs more than two lines for them. */
+  grid-template-rows: minmax(calc(58 * var(--u)), auto) auto;
+  column-gap: 0;
+  row-gap: calc(18 * var(--u));
+  align-content: start;
+  min-height: calc(145 * var(--u));
+  padding: calc(22 * var(--u)) calc(18 * var(--u)) calc(11 * var(--u));
+  padding-inline-end: calc(20 * var(--u));
+  margin: 0;
+}
+.showcase-voice__face {
+  grid-column: 1;
+  grid-row: 1;
+  width: calc(58 * var(--u));
+  height: calc(58 * var(--u));
+  border-radius: 50%;
+  overflow: hidden;
+  background: #e4e3df;
+  box-shadow:
+    0 0 0 calc(1.5 * var(--u)) rgb(255 255 255 / 0.9),
+    0 calc(5 * var(--u)) calc(14 * var(--u)) rgb(60 50 30 / 0.16);
+  transition: transform 500ms var(--shw-ease);
+}
+.showcase-voice__face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.showcase-voice__initial {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(160deg, #e8eed9, #cfdcb6);
+  font-size: calc(22 * var(--u));
+  font-weight: 700;
+  color: var(--shw-green);
+}
+.showcase-voice__text {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  margin-block: calc(8 * var(--u)) 0;
+  /* 26 from the portrait; the mark stands close on the far side so the lines have their full measure. */
+  margin-inline: calc(26 * var(--u)) calc(4 * var(--u));
+  font-size: calc(10.3 * var(--u));
+  line-height: calc(20 * var(--u));
+  color: #4a4944;
+  quotes: none;
+  /* A line break the owner typed is a line break: the drawing's sentences are broken by hand. */
+  white-space: pre-line;
+  /* Two lines, as drawn; a longer sentence is cut with an ellipsis rather than stretching one card of
+     the row taller than its neighbours. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.showcase-voice__mark {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: start;
+  width: calc(16.5 * var(--u));
+  height: calc(13.9 * var(--u));
+  margin-top: calc(6 * var(--u));
+  object-fit: contain;
+}
+.showcase-voice__foot {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  align-items: flex-start;
+  gap: calc(18.8 * var(--u));
+  padding-inline-start: calc(6.7 * var(--u));
+}
+.showcase-stars {
+  direction: ltr;
+  display: inline-flex;
+  align-items: center;
+  gap: calc(2.5 * var(--u));
+  height: calc(12.3 * var(--u));
+  flex: none;
+  margin-top: calc(2.5 * var(--u));
+}
+.showcase-stars img {
+  width: calc(12.3 * var(--u));
+  height: calc(12.3 * var(--u));
+  object-fit: contain;
+}
+.showcase-stars img[data-off] {
+  filter: grayscale(1);
+  opacity: 0.3;
+}
+.showcase-voice__who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.showcase-voice__name {
+  font-size: calc(10.4 * var(--u));
+  font-weight: 700;
+  line-height: calc(16 * var(--u));
+  color: #07190f;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.showcase-voice__role {
+  margin-top: calc(3.8 * var(--u));
+  font-size: calc(9.9 * var(--u));
+  line-height: calc(14 * var(--u));
+  color: #85837f;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* the leaves of band 4 — both grow up from under the bottom corners of the sheet */
+.showcase-leaf--v-bl {
+  /* a bunch, far out of focus, fanning up from the bottom left corner */
+  bottom: calc(-42 * var(--u));
+  left: calc(-40 * var(--u));
+  width: calc(244 * var(--u));
+  --mx: 38px;
+  --my: -16px;
+  --travel: calc(46 * var(--u));
+  --stem: 8% 96%;
+  --sway: 10s;
+}
+.showcase-leaf--v-br {
+  /* two broad leaves from the bottom right corner: one lying toward the middle of the page, one upright */
+  bottom: calc(-60 * var(--u));
+  right: calc(-30 * var(--u));
+  width: calc(276 * var(--u));
+  --mx: -42px;
+  --my: -20px;
+  --travel: calc(58 * var(--u));
+  --stem: 94% 96%;
+  --sway: 9s;
+}
+.showcase-leaf--v-f1 {
+  /* the same corner as the bunch, a whole depth nearer: one broad leaf rising past it */
+  bottom: calc(-196 * var(--u));
+  left: calc(-150 * var(--u));
+  width: calc(330 * var(--u));
+  --rot: -10deg;
+  --mx: 70px;
+  --my: -36px;
+  --travel: calc(92 * var(--u));
+  --stem: 6% 94%;
+  --sway: 7s;
+}
+.showcase-leaf--v-f2 {
+  /* over the right edge beside the last card: two tips, no more */
+  top: calc(-4 * var(--u));
+  right: calc(-242 * var(--u));
+  width: calc(330 * var(--u));
+  --rot: 34deg;
+  --mx: -62px;
+  --my: 30px;
+  --travel: calc(86 * var(--u));
+  --stem: 94% 96%;
+  --sway: 8s;
+}
+
+/* =================================================================================================
+ * ARRIVAL AND TRAVEL, DRIVEN BY THE SCROLL
+ *
+ * Inside @supports so a browser without view() timelines never sees a hidden state at all. The band's
+ * own timeline (--shw-band) times the arrivals; each leaf's own view() times its drift, so a leaf at the
+ * top of the band and one at the bottom are each at rest when THEY are mid-screen.
+ * ============================================================================================== */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .showcase-flow:not([data-still]) .showcase-rise {
+      animation: showcase-rise 1ms var(--shw-ease) both;
+      animation-timeline: --shw-band;
+      animation-range: cover calc(4% + var(--d, 0) * 2.5%) cover calc(24% + var(--d, 0) * 2.5%);
+    }
+    .showcase-flow:not([data-still]) .showcase-rise--card {
+      animation-name: showcase-rise-card;
+      animation-range: cover calc(9% + var(--d, 0) * 3%) cover calc(31% + var(--d, 0) * 3%);
+    }
+    .showcase-flow:not([data-still]) .showcase-leaf {
+      animation: showcase-drift 1ms linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+    .showcase-flow:not([data-still]) .showcase-flow__silk--b {
+      animation: showcase-silk 1ms linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+  }
+}
+@keyframes showcase-rise {
+  from {
+    opacity: 0;
+    translate: 0 calc(22 * var(--u));
+  }
+}
+@keyframes showcase-rise-card {
+  from {
+    opacity: 0;
+    translate: 0 calc(46 * var(--u));
+    scale: 0.94;
+    rotate: x 14deg;
+  }
+}
+@keyframes showcase-silk {
+  from {
+    translate: calc(-22 * var(--u)) calc(14 * var(--u));
+  }
+  to {
+    translate: calc(22 * var(--u)) calc(-14 * var(--u));
+  }
+}
+
+/* the measuring script and the reader who asked for stillness get the drawing, held */
+.showcase-flow[data-still] *,
+.showcase-flow[data-still] *::before,
+.showcase-flow[data-still] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .showcase-flow *,
+  .showcase-flow *::before,
+  .showcase-flow *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* =================================================================================================
+ * NARROWER THAN THE DRAWING
+ * A tablet shows two cards and a phone one, each with the edge of the next card showing — the only sign
+ * there is a next card. The arrows are gone (the thumb is the arrow), and the leaves are pulled in so they
+ * frame the band instead of covering the words.
+ * ============================================================================================== */
+@media (max-width: 63.99rem) {
+  .showcase-offers,
+  .showcase-voices {
+    min-height: 0;
+  }
+  .showcase-offers {
+    padding-block: calc(34 * var(--u)) calc(26 * var(--u));
+  }
+  .showcase-voices {
+    padding-block: calc(30 * var(--u)) calc(74 * var(--u));
+  }
+  .showcase-title {
+    font-size: calc(23 * var(--u));
+  }
+  .showcase-lead {
+    font-size: calc(12.5 * var(--u));
+  }
+  .showcase-offers .showcase-rail,
+  .showcase-voices .showcase-rail {
+    --per: 2;
+    width: auto;
+    margin-inline: calc(16 * var(--u));
+  }
+  .showcase-rail__track {
+    --bleed-x: calc(16 * var(--u));
+    /* The next card is MEANT to show here, so nothing fades at the edges. */
+    mask-image: none;
+  }
+  .showcase-rail__slide {
+    width: calc((100% - var(--gap)) / 2.18);
+  }
+  .showcase-rail__arrow {
+    display: none;
+  }
+  .showcase-offer {
+    min-height: calc(268 * var(--u));
+  }
+  .showcase-voice {
+    min-height: calc(138 * var(--u));
+  }
+  /* A narrow card has a narrow column: the sentence is let run to five lines and breaks where it fits,
+     not where it was broken for a wide card — two lines here cut a client off in the middle of a word. */
+  .showcase-voice__text {
+    white-space: normal;
+    -webkit-line-clamp: 5;
+  }
+  .showcase-leaf--o-tr {
+    width: calc(150 * var(--u));
+    top: calc(-22 * var(--u));
+    right: calc(-40 * var(--u));
+  }
+  .showcase-leaf--o-r1,
+  .showcase-leaf--o-l,
+  .showcase-leaf--o-br,
+  /* No margin left on a narrow screen for a leaf against the lens: it would lie on the cards. */
+  .showcase-leaf--front {
+    display: none;
+  }
+  .showcase-leaf--o-tl {
+    width: calc(84 * var(--u));
+    top: calc(14 * var(--u));
+    left: calc(-34 * var(--u));
+  }
+  .showcase-leaf--v-bl {
+    width: calc(150 * var(--u));
+  }
+  .showcase-leaf--v-br {
+    width: calc(170 * var(--u));
+  }
+}
+@media (max-width: 39.99rem) {
+  .showcase-offers .showcase-rail,
+  .showcase-voices .showcase-rail {
+    --per: 1;
+  }
+  .showcase-rail__slide {
+    width: 86%;
+  }
+  /* On a phone the twig only looks in at the corner. The label above the title is centred and, in German
+     or French, two thirds of the screen wide: a twig any further in lay across its last word. Under 390px
+     the twig backs out by half of every pixel the screen loses, which is exactly what the label gains on
+     it — so the gap between the two is the same on every phone. */
+  .showcase-leaf--o-tr {
+    width: calc(132 * var(--u));
+    top: calc(-28 * var(--u));
+    right: calc(-76 * var(--u) - max(0px, (390px - 100vw) / 2));
+  }
+}

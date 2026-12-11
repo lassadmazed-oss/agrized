@@ -1,4 +1,5 @@
 import { Bi } from "@/components/site/bilingual";
+import { Icon } from "@/components/site/icon";
 
 export type TreeCardTone = "light" | "dark";
 
@@ -9,22 +10,9 @@ export type TreeCardTone = "light" | "dark";
 export function OliveMark({ trees, className = "text-paper/70" }: { trees: number; className?: string }) {
   const size = trees >= 500 ? 46 : trees >= 250 ? 40 : trees >= 100 ? 34 : trees >= 50 ? 28 : 24;
   return (
-    <svg
-      viewBox="0 0 32 32"
-      style={{ width: size, height: size }}
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.6}
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <path d="M16 28v-9" />
-      <path d="M16 22l-4-3M16 19l4-3" />
-      <circle cx="16" cy="11" r="6" />
-      <circle cx="9.5" cy="15" r="3.6" />
-      <circle cx="22.5" cy="15" r="3.2" />
-    </svg>
+    <span aria-hidden="true" style={{ width: size, height: size }} className={`inline-grid ${className}`}>
+      <Icon name="tree" className="size-full" />
+    </span>
   );
 }
 

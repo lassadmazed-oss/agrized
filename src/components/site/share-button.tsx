@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 
 import { ChoicePanel, useChoicePanel } from "@/components/site/choice-panel";
-import { WhatsAppMark } from "@/components/site/call-chooser";
+import { Icon, type IconName } from "@/components/site/icon";
 import { useT } from "@/lib/i18n/client";
 
 /**
@@ -50,21 +50,20 @@ export function ShareButton({
   };
   const message = () => (text ?? document.title).trim();
 
-  const rows = (kind: "sheet" | "dropdown") => {
-    const row = `flex w-full items-center gap-3 rounded-2xl px-3 text-start outline-none transition-colors hover:bg-paper focus-visible:ring-2 focus-visible:ring-forest/40 ${
-      kind === "sheet" ? "min-h-[3.75rem]" : "min-h-12"
-    }`;
-    const external = (href: string, label: string, mark: ReactNode, tone: string, autofocus = false) => (
+  // Every row is the same forest ink on the same paper disc (owner, 2026-12-11: the old menu's coloured
+  // brand discs «look so AI and don't match our style»); the pictures are the site's own icon files.
+  const rows = () => {
+    const external = (href: string, label: string, icon: IconName, autofocus = false) => (
       <a
         href={href}
         target="_blank"
         rel="noopener noreferrer"
         onClick={close}
-        className={row}
+        className="pp-row"
         {...(autofocus ? { "data-autofocus": "" } : {})}
       >
-        <Mark tone={tone}>{mark}</Mark>
-        <span className="flex-1 font-semibold text-ink">{label}</span>
+        <Mark icon={icon} />
+        <span className="pp-row__label">{label}</span>
       </a>
     );
     const canShareNatively = typeof navigator !== "undefined" && typeof navigator.share === "function";
@@ -74,31 +73,26 @@ export function ShareButton({
         {external(
           `https://wa.me/?text=${encodeURIComponent(`${message()}\n${address("whatsapp")}`)}`,
           t("ui.common.call_whatsapp"),
-          <WhatsAppMark />,
-          "bg-[#25d366]/12 text-[#128c4a]",
+          "chat",
           true,
         )}
         {external(
           `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(address("facebook"))}`,
           t("ui.common.share_facebook"),
-          <FacebookMark />,
-          "bg-[#1877f2]/10 text-[#1877f2]",
+          "facebook",
         )}
         {external(
           `https://t.me/share/url?url=${encodeURIComponent(address("telegram"))}&text=${encodeURIComponent(message())}`,
           t("ui.common.share_telegram"),
-          <TelegramMark />,
-          "bg-[#229ed9]/10 text-[#229ed9]",
+          "plane",
         )}
         <a
           href={`mailto:?subject=${encodeURIComponent(message())}&body=${encodeURIComponent(`${message()}\n${address("email")}`)}`}
           onClick={close}
-          className={row}
+          className="pp-row"
         >
-          <Mark tone="bg-gold-soft text-gold">
-            <MailMark />
-          </Mark>
-          <span className="flex-1 font-semibold text-ink">{t("ui.common.share_email")}</span>
+          <Mark icon="mail" />
+          <span className="pp-row__label">{t("ui.common.share_email")}</span>
         </a>
         <button
           type="button"
@@ -111,13 +105,14 @@ export function ShareButton({
                 close();
               }, 1200);
             } catch {
-              // A refused clipboard is «nothing happened»: the other rows still work.
+              // The clipboard is refused on an insecure origin; the other rows still work.
             }
           }}
-          className={row}
+          className="pp-row"
+          aria-current={copied ? "true" : undefined}
         >
-          <Mark tone="bg-leaf-soft text-forest">{copied ? <CheckMark /> : <LinkMark />}</Mark>
-          <span className="flex-1 font-semibold text-ink" aria-live="polite">
+          <Mark icon={copied ? "check" : "link"} />
+          <span className="pp-row__label" aria-live="polite">
             {copied ? t("ui.common.share_copied") : t("ui.common.share_copy")}
           </span>
         </button>
@@ -129,15 +124,13 @@ export function ShareButton({
               try {
                 await navigator.share({ title: message(), text: message(), url: address("share") });
               } catch {
-                // The visitor closed the phone's sheet: nothing to report.
+                // Dismissing the system sheet rejects; nothing to say.
               }
             }}
-            className={row}
+            className="pp-row"
           >
-            <Mark tone="bg-paper text-muted">
-              <MoreMark />
-            </Mark>
-            <span className="flex-1 font-semibold text-ink">{t("ui.common.share_more")}</span>
+            <Mark icon="more" />
+            <span className="pp-row__label">{t("ui.common.share_more")}</span>
           </button>
         ) : null}
       </>
@@ -165,7 +158,8 @@ export function ShareButton({
         panelId={panelId}
         titleId={titleId}
         title={t("ui.common.share_title")}
-        icon={<ShareMark />}
+        // eslint-disable-next-line @next/next/no-img-element -- a small local picture, already sized
+        icon={<img src="/icons/i-plane.webp" alt="" />}
         closeLabel={t("ui.common.close")}
         onClose={close}
       >
@@ -175,78 +169,15 @@ export function ShareButton({
   );
 }
 
-function Mark({ tone, children }: { tone: string; children: ReactNode }) {
-  return <span className={`grid size-10 flex-none place-items-center rounded-full ${tone}`}>{children}</span>;
+function Mark({ icon }: { icon: IconName }) {
+  return (
+    <span className="pp-mark">
+      <Icon name={icon} />
+    </span>
+  );
 }
 
-const LINE = {
-  fill: "none",
-  stroke: "currentColor",
-  strokeWidth: 1.8,
-  strokeLinecap: "round",
-  strokeLinejoin: "round",
-} as const;
-
-/** The share glyph: three dots joined. Exported for the triggers, so every share door wears the same mark. */
+/** The share glyph, wherever a share button is drawn: one of the site's own icon files, in the ink around it. */
 export function ShareMark({ className = "size-5" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className={className} {...LINE}>
-      <circle cx="18" cy="5" r="3" />
-      <circle cx="6" cy="12" r="3" />
-      <circle cx="18" cy="19" r="3" />
-      <path d="M8.6 10.6 15.4 6.4M8.6 13.4l6.8 4.2" />
-    </svg>
-  );
-}
-
-function FacebookMark() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="size-5" fill="currentColor">
-      <path d="M13.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.6-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H8v3h2.5V21h3Z" />
-    </svg>
-  );
-}
-
-function TelegramMark() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="size-5" fill="currentColor">
-      <path d="M21.5 4.2 2.9 11.4c-1 .4-1 1.6.1 1.9l4.6 1.4 1.8 5.6c.2.7 1.1.9 1.6.4l2.6-2.4 4.7 3.5c.6.4 1.4.1 1.6-.6l3.1-15.2c.2-1-.7-1.8-1.6-1.4ZM9.6 14.4l-.4 4-1.3-4.3 9.6-6.2-7.9 6.5Z" />
-    </svg>
-  );
-}
-
-function MailMark() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="size-5" {...LINE}>
-      <rect x="3" y="5" width="18" height="14" rx="2.5" />
-      <path d="m4 7 8 6 8-6" />
-    </svg>
-  );
-}
-
-function LinkMark() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="size-5" {...LINE}>
-      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
-      <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
-    </svg>
-  );
-}
-
-function CheckMark() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="size-5" {...LINE} strokeWidth={2.2}>
-      <path d="m5 12.5 4.2 4.2L19 7" />
-    </svg>
-  );
-}
-
-function MoreMark() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="size-5" fill="currentColor">
-      <circle cx="5" cy="12" r="1.8" />
-      <circle cx="12" cy="12" r="1.8" />
-      <circle cx="19" cy="12" r="1.8" />
-    </svg>
-  );
+  return <Icon name="share" className={className} />;
 }

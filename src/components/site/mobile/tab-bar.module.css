@@ -1,0 +1,113 @@
+/*
+ * THE BOTTOM BAR'S TABS (owner, 2026-12-11: «change the icons of the bottom bar, something much better»).
+ *
+ * Two pictures per tab, both cut from one ChatGPT sheet (public/tabs/):
+ *   · <name>.webp     the OUTLINE. It is used as a mask, so its ink is whatever the bar says — the muted
+ *                     grey-green of a tab one is not on;
+ *   · <name>-on.webp  the FILLED one, in the brand's forest with one detail in gold. It is a picture, drawn
+ *                     only for the tab one is on.
+ * Outline → filled is how a phone says «you are here» without a word, and the gold is the one warm point in
+ * the bar. The lit tab also gets a soft pill behind its picture, not a slab behind the whole tab: the slab
+ * made the bar look like five buttons with one pressed.
+ */
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-block-size: 3.75rem;
+  margin-inline: 0.125rem;
+  color: var(--color-muted);
+  -webkit-tap-highlight-color: transparent;
+}
+.tab[aria-current="page"] {
+  color: var(--color-forest);
+}
+
+/* The pill and the picture on it. */
+.mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 3.6rem;
+  max-inline-size: 100%;
+  block-size: 2rem;
+}
+.mark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--color-leaf-soft);
+  opacity: 0;
+  scale: 0.5 0.8;
+  transition:
+    opacity 0.2s,
+    scale 0.35s cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+.tab[aria-current="page"] .mark::before {
+  opacity: 1;
+  scale: 1;
+}
+
+.line,
+.fill {
+  position: relative;
+  inline-size: 1.65rem;
+  block-size: 1.65rem;
+  transition: scale 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.line {
+  background-color: currentColor;
+  -webkit-mask: var(--pic) center / contain no-repeat;
+  mask: var(--pic) center / contain no-repeat;
+}
+.fill {
+  object-fit: contain;
+  /* Arriving on a tab: its picture lands with a small spring, once. */
+  animation: tab-land 0.45s cubic-bezier(0.22, 1.3, 0.36, 1) both;
+}
+/* A finger on a tab: the picture gives a little, before the page has answered. */
+.tab:active .line,
+.tab:active .fill {
+  scale: 0.88;
+}
+
+.label {
+  max-inline-size: 100%;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.08;
+  text-align: center;
+  text-wrap: balance;
+}
+.tab[aria-current="page"] .label {
+  font-weight: 700;
+}
+
+.tab:focus-visible {
+  outline: none;
+}
+.tab:focus-visible .mark::before {
+  opacity: 1;
+  scale: 1;
+  background: transparent;
+  box-shadow: 0 0 0 2px var(--color-gold-bright);
+}
+
+@keyframes tab-land {
+  from {
+    opacity: 0;
+    scale: 0.7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark::before,
+  .line,
+  .fill {
+    transition: none;
+    animation: none;
+  }
+}

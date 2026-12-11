@@ -20,6 +20,7 @@ import { localePath } from "@/lib/i18n/locales";
 import { currentLocale } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { parseMyTreeNews, treeNewsPhotoUrl } from "@/lib/tree-news";
+import { Icon } from "@/components/site/icon";
 
 export const dynamic = "force-dynamic";
 
@@ -44,9 +45,7 @@ export default async function ZitountiNewsPage() {
   return (
     <div data-phone-screen="" className="mx-auto min-h-dvh w-full max-w-md bg-surface px-4 pb-section pt-cozy font-sans">
       <Link href="/zitounti" className="inline-flex items-center gap-1 text-sm font-semibold text-forest hover:underline">
-        <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current stroke-2 ltr:-scale-x-100">
-          <path d="M9.5 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Icon name="chevron" className="size-3.5 -rotate-90 ltr:rotate-90" />
         {t(config, "zitounti.back_label")}
       </Link>
 

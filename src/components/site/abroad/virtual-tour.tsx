@@ -8,6 +8,7 @@ import { ShareButton, ShareMark } from "@/components/site/share-button";
 import { useDir, useLocale, useLocaleHref, useT } from "@/lib/i18n/client";
 
 import { clockText, GROVE_ZONE, useMinute } from "./time";
+import { Icon } from "@/components/site/icon";
 
 export type TourAction = { href: string; label: string; tone: "primary" | "light"; external?: boolean };
 
@@ -203,9 +204,7 @@ export function VirtualTour({ name, backHref, scenes }: { name: string; backHref
             aria-label={t("ui.tour.close")}
             className="grid size-10 flex-none place-items-center rounded-full bg-ink/35 text-paper backdrop-blur-sm hover:bg-ink/55"
           >
-            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-              <path d="m5 5 10 10M15 5 5 15" />
-            </svg>
+            <Icon name="close" className="size-4" />
           </Link>
           <p className="min-w-0 flex-1 truncate text-sm font-semibold text-paper/95">{name}</p>
           {/* «شارك الزيارة»: this visit, to WhatsApp and the rest (share-button.tsx). Its chooser opens over the
@@ -236,14 +235,9 @@ export function VirtualTour({ name, backHref, scenes }: { name: string; backHref
               className="grid size-10 flex-none place-items-center rounded-full bg-ink/35 text-paper backdrop-blur-sm hover:bg-ink/55"
             >
               {paused ? (
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="size-5" fill="currentColor">
-                  <path d="M8 5.5v13a1 1 0 0 0 1.5.9l10.4-6.5a1 1 0 0 0 0-1.8L9.5 4.6A1 1 0 0 0 8 5.5Z" />
-                </svg>
+                <Icon name="play" className="size-5" />
               ) : (
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="size-5" fill="currentColor">
-                  <rect x="6.5" y="5" width="4" height="14" rx="1" />
-                  <rect x="13.5" y="5" width="4" height="14" rx="1" />
-                </svg>
+                <Icon name="pause" className="size-5" />
               )}
             </button>
           ) : null}
@@ -302,10 +296,7 @@ function Scene({ scene, active, clock, hint }: { scene: TourScene; active: boole
               {scene.text ? <p className="mt-3 max-w-2xl text-base leading-7 text-paper/90 sm:text-lg sm:leading-8">{scene.text}</p> : null}
               {clock ? (
                 <p className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-gold-bright">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 7v5l3 2" />
-                  </svg>
+                  <Icon name="clock" className="size-4" />
                   {clock}
                 </p>
               ) : null}
@@ -326,9 +317,7 @@ function Scene({ scene, active, clock, hint }: { scene: TourScene; active: boole
               ) : null}
               {hint ? (
                 <p className="mt-6 flex items-center gap-2 text-caption text-paper/70">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-.5a1.5 1.5 0 0 1 3 0v1m0-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.8-2.4L4.4 15.7a1.5 1.5 0 0 1 2.3-1.9L9 16" />
-                  </svg>
+                  <Icon name="tap" className="size-4" />
                   {hint}
                 </p>
               ) : null}
@@ -379,19 +368,7 @@ function ArrowButton({ label, onClick, disabled, back }: { label: string; onClic
       className="pointer-events-auto grid size-12 place-items-center rounded-full bg-ink/30 text-paper backdrop-blur-sm transition-opacity hover:bg-ink/50 disabled:opacity-0"
     >
       {/* Drawn pointing to the reading end in Arabic (left); mirrored for the other four, turned for «back». */}
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        focusable="false"
-        className={`size-6 ${back ? "-scale-x-100 ltr:scale-x-100" : "ltr:-scale-x-100"}`}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M14.5 6 8.5 12l6 6" />
-      </svg>
+      <Icon name="arrow" className={`size-6 ${back ? "-scale-x-100 ltr:scale-x-100" : "ltr:-scale-x-100"}`} />
     </button>
   );
 }

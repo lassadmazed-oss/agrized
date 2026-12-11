@@ -1,0 +1,113 @@
+/*
+ * The phone field: the country's code standing apart on the LEFT of the number box, in every language —
+ * a number is read left to right on an Arabic page too. The box itself is the form's own `.field`, with
+ * all the clothes its screen gives it; this file only makes room in it and draws the code over that room.
+ */
+.box {
+  position: relative;
+  display: block;
+  /* the code's room: its digits, a chevron, and air */
+  --ph-w: calc(var(--ph-n, 4) * 0.62em + 2.15rem);
+  /* how far the room starts from the left edge: past the field's picture on a left-to-right page */
+  --ph-x: 0rem;
+}
+.box[data-locked] {
+  --ph-w: calc(var(--ph-n, 4) * 0.62em + 1.5rem);
+}
+.box[data-icon]:dir(ltr) {
+  --ph-x: 2.1rem;
+}
+
+/* Two classes, to speak after the screens' own paddings for a field with a picture. */
+.box.box > .number.number {
+  padding-left: calc(var(--ph-x) + var(--ph-w) + 0.7rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.code {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: var(--ph-x);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32rem;
+  inline-size: var(--ph-w);
+  padding-inline-start: 0.35rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-forest, #1f4a2c);
+  user-select: none;
+}
+/* the hairline between the code and the number */
+.code::after {
+  content: "";
+  position: absolute;
+  top: 26%;
+  right: 0;
+  bottom: 26%;
+  inline-size: 1.5px;
+  border-radius: 1px;
+  background: rgb(20 57 31 / 0.16);
+}
+/* the code answers a pointer, and shows where the keyboard is */
+.code::before {
+  content: "";
+  position: absolute;
+  inset: 0.32rem 0.38rem 0.32rem 0.32rem;
+  z-index: -1;
+  border-radius: 0.7rem;
+  background: rgb(20 57 31 / 0.07);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.box:not([data-locked]) .code:hover::before {
+  opacity: 1;
+}
+.code:has(.pick:focus-visible)::before {
+  opacity: 1;
+  outline: 2px solid rgb(201 166 70 / 0.75);
+  outline-offset: 1px;
+}
+.box[data-locked] .code {
+  color: var(--color-muted, #4c5a50);
+}
+
+.chevron {
+  inline-size: 0.6rem;
+  block-size: 0.4rem;
+  object-fit: contain;
+  opacity: 0.55;
+  transition:
+    translate 0.25s,
+    opacity 0.2s;
+}
+.code:hover .chevron {
+  translate: 0 1px;
+  opacity: 0.9;
+}
+
+/* The picker is the browser's own list — the right one on a phone — laid invisibly over the code. */
+.pick {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  border: 0;
+  opacity: 0;
+  appearance: none;
+  cursor: pointer;
+  font-size: 1rem; /* 16px: no zoom on iOS */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .code::before,
+  .chevron {
+    transition: none;
+  }
+}

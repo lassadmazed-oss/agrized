@@ -7,8 +7,14 @@
  * dense screen, crops the moment the frame's ratio changes, cannot be translated, and has to be re-exported
  * to fix a comma. Drawn in the page it is sharp at every density, cannot crop because it has no fixed ratio,
  * and the words come from `site.quotes` in the Back Office — the owner rewrites a line without anyone opening
- * a design tool. The grounds below carry the site's own palette and an olive-branch mark, so the strip reads
- * as designed cards rather than as text on a rectangle.
+ * a design tool. The grounds below carry the site's own palette.
+ *
+ * A CARD IS THE SENTENCE AND NOTHING ELSE (owner, 2026-12-11, of the olive-branch mark in the corner and the
+ * «— AgriZed» under each line: «remove this … and make a better padding and margin for the text»). The mark
+ * sat under the last words and the by-line signed the site's own strip with the site's own name. Both are
+ * gone; the line now stands in the middle of its card with room on every side, and a card grows with its
+ * sentence instead of holding it to a fixed height. `by` stays in the row — it is the owner's data, and a
+ * later design may want it back — but nothing prints it.
  *
  * It loops with the same .marquee primitive as everything else here: the list is rendered twice and the track
  * travels exactly -50%, so the seam lands on an identical copy and nothing counts anything. The second copy
@@ -18,16 +24,16 @@
 export type Quote = {
   /** The line itself. An item without one is dropped by the caller. */
   ar: string;
-  /** Who said it — «مثل عربي», «AgriZed». Optional: a proverb often wants to stand alone. */
+  /** Who said it — «مثل عربي», «AgriZed». Kept in the row, not printed (see above). */
   by?: string;
 };
 
 /** Four grounds, cycled. Enough that no two neighbours match, few enough that the strip stays one family. */
 const GROUNDS = [
-  { bg: "bg-forest-700", text: "text-paper", quiet: "text-paper/60", mark: "text-gold-bright/25" },
-  { bg: "bg-gold-soft", text: "text-forest", quiet: "text-gold", mark: "text-gold/30" },
-  { bg: "bg-leaf-soft", text: "text-forest", quiet: "text-forest/60", mark: "text-leaf/35" },
-  { bg: "bg-forest", text: "text-paper", quiet: "text-paper/60", mark: "text-leaf/35" },
+  { bg: "bg-forest-700", text: "text-paper" },
+  { bg: "bg-gold-soft", text: "text-forest" },
+  { bg: "bg-leaf-soft", text: "text-forest" },
+  { bg: "bg-forest", text: "text-paper" },
 ] as const;
 
 function Card({ quote, index, echo }: { quote: Quote; index: number; echo?: boolean }) {
@@ -35,26 +41,13 @@ function Card({ quote, index, echo }: { quote: Quote; index: number; echo?: bool
   return (
     <figure
       aria-hidden={echo || undefined}
-      className={`relative flex h-24 w-64 flex-none flex-col justify-center overflow-hidden rounded-2xl px-4 py-3 ${ground.bg}`}
+      className={`flex min-h-[5.5rem] w-[17.5rem] flex-none items-center justify-center rounded-[1.35rem] px-6 py-5 ${ground.bg}`}
     >
-      {/* An olive branch, low and large, so the card has a picture in it without a photograph to crop. */}
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        className={`pointer-events-none absolute -bottom-3 -start-2 size-16 ${ground.mark}`}
-        fill="currentColor"
+      <blockquote
+        className={`text-balance text-center font-display text-[0.95rem] font-bold leading-[1.75] ${ground.text}`}
       >
-        <path d="M11 20C11 12 14 7 21 4c1 7-2 13-10 14z" />
-        <path d="M11 20c-3-4-6-5-8-4 1 3 4 5 8 4z" />
-      </svg>
-      <blockquote className={`relative font-display text-[0.95rem] font-bold leading-snug ${ground.text}`}>
         {quote.ar}
       </blockquote>
-      {quote.by ? (
-        <figcaption className={`relative mt-1.5 text-[0.625rem] leading-none ${ground.quiet}`}>
-          — {quote.by}
-        </figcaption>
-      ) : null}
     </figure>
   );
 }
@@ -65,7 +58,10 @@ export function QuoteStrip({ quotes }: { quotes: readonly Quote[] }) {
   if (shown.length < 2) return null;
 
   return (
-    <div className="marquee -mx-4 mb-3" style={{ ["--marquee-duration" as string]: "40s" }}>
+    <div
+      className="marquee -mx-4 mt-1 mb-4"
+      style={{ ["--marquee-duration" as string]: "40s", ["--marquee-gap" as string]: "0.75rem" }}
+    >
       {/* Both copies are flat siblings of the track: a wrapper around the second one, or a gap on the
           track itself, makes half the track stop being exactly one copy — see the note on .marquee-track. */}
       <div className="marquee-track">
