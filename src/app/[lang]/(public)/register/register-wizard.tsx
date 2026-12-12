@@ -5,6 +5,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type CSSProperties, type ReactNode } from "react";
 
+// The confirmation screen wears the sign-in door's clothes (.au, .au-done, the medal); its rules live in
+// auth.css, which until now arrived only when /zitounti or /land had been opened first in the same visit.
+import "@/app/auth.css";
 import { AccountInvite } from "@/components/site/account-invite";
 import { authArt } from "@/components/site/auth/auth-pictures";
 import { DeckGrid, DeckNext, DeckStage, DeckTip, type DeckThreadRow } from "@/components/site/deck/deck";
